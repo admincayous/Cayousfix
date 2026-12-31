@@ -138,21 +138,24 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import {
       getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteField,
       onSnapshot, getDocs, query, orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "ISI_API_KEY_ANDA",
-      authDomain: "cayous-absen.firebaseapp.com",
-      projectId: "cayous-absen",
-      storageBucket: "cayous-absen.appspot.com",
-      messagingSenderId: "ISI_SENDER_ID",
-      appId: "ISI_APP_ID"
+      apiKey: "AIzaSyAj76Jbdo1SIz282TvJcTTpJ70eqbtw0BA",
+      authDomain: "cayous-absen-fix.firebaseapp.com",
+      projectId: "cayous-absen-fix",
+      storageBucket: "cayous-absen-fix.firebasestorage.app",
+      messagingSenderId: "112994499918",
+      appId: "1:112994499918:web:f415a010e9a6588e14b21f",
+      measurementId: "G-77JGC4ETBM"
     };
 
     const app = initializeApp(firebaseConfig);
+    isAnalyticsSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
     const db = getFirestore(app);
 
     const todayKey = () => {
