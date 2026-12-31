@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cayous Group — Sistem Tim, Absensi, To-Do, Bonus & Cashbon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-sm font-medium text-white shadow-lg"></div>
+
+  <!-- Login -->
+  <div id="login-screen" class="min-h-screen bg-gradient-to-b from-indigo-700 via-indigo-600 to-purple-700 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md">
+      <div class="text-center text-white mb-6">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-white/15 flex items-center justify-center text-xl font-bold">CG</div>
+        <h1 class="text-2xl font-extrabold">Cayous Group</h1>
+        <p class="text-sm text-indigo-100 mt-1">Sistem Tim, Absensi, To-Do, Bonus & Cashbon</p>
+        <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
+          <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="conn-status">Menghubungkan...</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-2xl p-6">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-5">
+          <button id="tab-emp" type="button" class="py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm">Login Karyawan</button>
+          <button id="tab-adm" type="button" class="py-2 rounded-lg text-sm font-semibold text-slate-600">Login Admin</button>
+        </div>
+
+        <form id="form-emp-login" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Nama Karyawan</label>
+            <select id="emp-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+              <option value="">-- Memuat karyawan --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Karyawan</label>
+            <input id="emp-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" required />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Masuk sebagai Karyawan</button>
+          <p class="text-[11px] text-center text-slate-400">Akun awal: Budi (1111) / Siti (2222)</p>
+        </form>
+
+        <form id="form-adm-login" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Admin</label>
+            <input id="adm-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Default: 1234" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" required />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm">Masuk sebagai Admin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app-screen" class="hidden min-h-screen pb-20">
+    <header class="sticky top-0 z-30 bg-indigo-700 text-white px-4 py-3 shadow flex items-center justify-between">
+      <div>
+        <div class="text-sm font-bold">Cayous Group <span id="role-badge" class="ml-1 text-[11px] px-2 py-0.5 rounded-full bg-white/20"></span></div>
+        <div id="user-label" class="text-xs text-indigo-100"></div>
+      </div>
+      <button id="btn-logout" type="button" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg font-semibold">Keluar</button>
+    </header>
+
+    <main class="max-w-3xl mx-auto p-4 space-y-5">
+      <section id="emp-view" class="space-y-5 hidden">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-900">Absensi Masuk</h2>
+            <span id="today-label" class="text-xs text-slate-500"></span>
+          </div>
+          <p class="text-xs text-slate-500">Wajib foto bukti absen masuk. Dikompres otomatis & dihapus keesokan hari.</p>
+          <input id="att-photo-input" type="file" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+          <img id="att-photo-preview" class="hidden w-full max-h-56 object-cover rounded-xl border border-slate-200" alt="Preview Absen" />
+          <button id="btn-checkin" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm">Kirim Absen Masuk + Foto</button>
+          <div id="att-status" class="text-xs text-slate-600"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="font-bold text-slate-900">To-Do List Saya</h2>
+          <div id="emp-todos" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <section id="adm-view" class="space-y-5 hidden">
+        <form id="form-add-todo" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="font-bold text-slate-900">Buat To-Do List Tim</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <select id="todo-emp" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" required></select>
+            <input id="todo-title" type="text" placeholder="Contoh: Rekap paket Shopee & TikTok" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Tambah Tugas</button>
+        </form>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-900">Galeri Foto Bukti (Admin)</h2>
+              <p class="text-xs text-slate-500">Foto absen masuk & bukti selesai To-Do hari ini.</p>
+            </div>
+            <button id="btn-cleanup-now" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100">Bersihkan Foto Lama</button>
+          </div>
+          <div id="admin-photo-gallery" class="grid sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+          <h2 class="font-bold text-slate-900">Rekap Absensi</h2>
+          <div id="admin-att-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <form id="form-change-pin" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center gap-2">
+          <input id="new-adm-pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN Admin baru (4-6 digit)" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Simpan PIN</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Bukti Foto To-Do -->
+  <div id="todo-proof-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3">
+      <h3 class="font-bold text-slate-900">Bukti Foto Selesai To-Do</h3>
+      <p id="proof-todo-title" class="text-xs text-slate-500"></p>
+      <input id="proof-photo-input" type="file" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+      <img id="proof-photo-preview" class="hidden w-full max-h-56 object-cover rounded-xl border border-slate-200" alt="Preview Bukti" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-proof" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
+        <button id="btn-submit-proof" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Tandai Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteField,
+      onSnapshot, getDocs, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "ISI_API_KEY_ANDA",
+      authDomain: "cayous-absen.firebaseapp.com",
+      projectId: "cayous-absen",
+      storageBucket: "cayous-absen.appspot.com",
+      messagingSenderId: "ISI_SENDER_ID",
+      appId: "ISI_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const todayKey = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    };
+
+    const toast = (msg, type = "ok") => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-medium text-white shadow-lg ${type === "err" ? "bg-rose-600" : "bg-emerald-600"}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2800);
+    };
+
+    async function compressImage(file, maxWidth = 640, quality = 0.6) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = dataUrl;
+      });
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      let out = canvas.toDataURL("image/jpeg", quality);
+      if (out.length > 750000) out = canvas.toDataURL("image/jpeg", 0.4);
+      return out;
+    }
+
+    let state = {
+      role: null, user: null, adminPin: "1234",
+      employees: [], attendance: [], todos: [],
+      pendingTodoId: null, pendingProofBase64: null, pendingAttBase64: null
+    };
+
+    async function cleanupExpiredPhotos() {
+      const today = todayKey();
+      const [attSnap, todoSnap] = await Promise.all([getDocs(collection(db, "attendance")), getDocs(collection(db, "todos"))]);
+      const jobs = [];
+      attSnap.forEach((d) => {
+        const x = d.data();
+        if (x.photoBase64 && x.photoDate && x.photoDate < today) {
+          jobs.push(updateDoc(doc(db, "attendance", d.id), { photoBase64: deleteField(), photoExpired: true }));
+        }
+      });
+      todoSnap.forEach((d) => {
+        const x = d.data();
+        if (x.proofPhotoBase64 && x.proofPhotoDate && x.proofPhotoDate < today) {
+          jobs.push(updateDoc(doc(db, "todos", d.id), { proofPhotoBase64: deleteField(), proofPhotoExpired: true }));
+        }
+      });
+      if (jobs.length) await Promise.all(jobs);
+      return jobs.length;
+    }
+
+    async function ensureSeedData() {
+      const empSnap = await getDocs(collection(db, "employees"));
+      if (empSnap.empty) {
+        await setDoc(doc(db, "employees", "budi"), { name: "Budi", pin: "1111" });
+        await setDoc(doc(db, "employees", "siti"), { name: "Siti", pin: "2222" });
+      }
+      await cleanupExpiredPhotos().catch(() => {});
+    }
+
+    onSnapshot(collection(db, "settings"), (snap) => {
+      const adm = snap.docs.find((d) => d.id === "admin");
+      if (adm?.data()?.pin) state.adminPin = String(adm.data().pin);
+    });
+
+    onSnapshot(collection(db, "employees"), (snap) => {
+      state.employees = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      document.getElementById("emp-select").innerHTML = state.employees.length
+        ? `<option value="">-- Pilih Nama Anda --</option>` + state.employees.map((e) => `<option value="${e.id}">${e.name}</option>`).join("")
+        : `<option value="">Belum ada karyawan terdaftar</option>`;
+      document.getElementById("todo-emp").innerHTML = state.employees.map((e) => `<option value="${e.id}">${e.name}</option>`).join("");
+    }, () => {
+      document.getElementById("conn-status").textContent = "Offline";
+      document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-rose-400";
+    });
+
+    onSnapshot(query(collection(db, "attendance"), orderBy("createdAt", "desc")), (snap) => {
+      state.attendance = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      document.getElementById("conn-status").textContent = "Online";
+      document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-emerald-400";
+      renderAdmin(); renderEmployee();
+    });
+
+    onSnapshot(query(collection(db, "todos"), orderBy("createdAt", "desc")), (snap) => {
+      state.todos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAdmin(); renderEmployee();
+    });
+
+    const tabEmp = document.getElementById("tab-emp");
+    const tabAdm = document.getElementById("tab-adm");
+    tabEmp.onclick = () => {
+      tabEmp.className = "py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm";
+      tabAdm.className = "py-2 rounded-lg text-sm font-semibold text-slate-600";
+      document.getElementById("form-emp-login").classList.remove("hidden");
+      document.getElementById("form-adm-login").classList.add("hidden");
+    };
+    tabAdm.onclick = () => {
+      tabAdm.className = "py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm";
+      tabEmp.className = "py-2 rounded-lg text-sm font-semibold text-slate-600";
+      document.getElementById("form-adm-login").classList.remove("hidden");
+      document.getElementById("form-emp-login").classList.add("hidden");
+    };
+
+    document.getElementById("form-emp-login").onsubmit = (e) => {
+      e.preventDefault();
+      const emp = state.employees.find((x) => x.id === document.getElementById("emp-select").value && String(x.pin) === document.getElementById("emp-pin").value.trim());
+      if (!emp) return toast("Nama atau PIN karyawan salah", "err");
+      state.role = "employee"; state.user = emp; showApp();
+    };
+
+    document.getElementById("form-adm-login").onsubmit = (e) => {
+      e.preventDefault();
+      if (document.getElementById("adm-pin").value.trim() !== state.adminPin) return toast("PIN Admin salah", "err");
+      state.role = "admin"; state.user = { name: "Admin" }; showApp();
+    };
+
+    document.getElementById("btn-logout").onclick = () => {
+      state.role = null; state.user = null;
+      document.getElementById("app-screen").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+    };
+
+    function showApp() {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      document.getElementById("today-label").textContent = todayKey();
+      document.getElementById("role-badge").textContent = state.role === "admin" ? "ADMIN" : "KARYAWAN";
+      document.getElementById("user-label").textContent = state.user.name;
+      document.getElementById("adm-view").classList.toggle("hidden", state.role !== "admin");
+      document.getElementById("emp-view").classList.toggle("hidden", state.role !== "employee");
+      renderAdmin(); renderEmployee();
+    }
+
+    document.getElementById("att-photo-input").onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      state.pendingAttBase64 = await compressImage(f);
+      const prev = document.getElementById("att-photo-preview");
+      prev.src = state.pendingAttBase64; prev.classList.remove("hidden");
+    };
+
+    document.getElementById("btn-checkin").onclick = async () => {
+      if (!state.pendingAttBase64) return toast("Wajib ambil/pilih foto absen masuk", "err");
+      const now = new Date();
+      await addDoc(collection(db, "attendance"), {
+        employeeId: state.user.id, employeeName: state.user.name,
+        date: todayKey(), time: now.toTimeString().slice(0, 5), createdAt: Date.now(),
+        photoBase64: state.pendingAttBase64, photoDate: todayKey()
+      });
+      state.pendingAttBase64 = null;
+      document.getElementById("att-photo-input").value = "";
+      document.getElementById("att-photo-preview").classList.add("hidden");
+      toast("Absen masuk + foto tersimpan");
+    };
+
+    const proofModal = document.getElementById("todo-proof-modal");
+    window.openTodoProofModal = (todoId, title) => {
+      state.pendingTodoId = todoId; state.pendingProofBase64 = null;
+      document.getElementById("proof-todo-title").textContent = title;
+      document.getElementById("proof-photo-input").value = "";
+      document.getElementById("proof-photo-preview").classList.add("hidden");
+      proofModal.classList.remove("hidden");
+    };
+    document.getElementById("btn-cancel-proof").onclick = () => proofModal.classList.add("hidden");
+    document.getElementById("proof-photo-input").onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      state.pendingProofBase64 = await compressImage(f);
+      const prev = document.getElementById("proof-photo-preview");
+      prev.src = state.pendingProofBase64; prev.classList.remove("hidden");
+    };
+    document.getElementById("btn-submit-proof").onclick = async () => {
+      if (!state.pendingProofBase64) return toast("Wajib sertakan foto bukti selesai", "err");
+      await updateDoc(doc(db, "todos", state.pendingTodoId), {
+        done: true, doneAt: Date.now(),
+        proofPhotoBase64: state.pendingProofBase64, proofPhotoDate: todayKey()
+      });
+      proofModal.classList.add("hidden");
+      toast("To-Do selesai + foto bukti tersimpan");
+    };
+
+    document.getElementById("form-add-todo").onsubmit = async (e) => {
+      e.preventDefault();
+      const emp = state.employees.find((x) => x.id === document.getElementById("todo-emp").value);
+      const title = document.getElementById("todo-title").value.trim();
+      if (!emp || !title) return;
+      await addDoc(collection(db, "todos"), { employeeId: emp.id, employeeName: emp.name, title, done: false, createdAt: Date.now() });
+      document.getElementById("todo-title").value = "";
+      toast("Tugas ditambahkan");
+    };
+
+    document.getElementById("form-change-pin").onsubmit = async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById("new-adm-pin").value.trim();
+      if (pin.length < 4) return toast("PIN minimal 4 digit", "err");
+      await setDoc(doc(db, "settings", "admin"), { pin }, { merge: true });
+      document.getElementById("new-adm-pin").value = "";
+      toast("PIN Admin diperbarui");
+    };
+
+    document.getElementById("btn-cleanup-now").onclick = async () => {
+      const count = await cleanupExpiredPhotos();
+      toast(count ? `${count} foto lama dihapus` : "Tidak ada foto lama untuk dihapus");
+    };
+
+    function renderEmployee() {
+      if (state.role !== "employee") return;
+      const myAtt = state.attendance.filter((a) => a.employeeId === state.user.id && a.date === todayKey());
+      document.getElementById("att-status").textContent = myAtt.length ? `Sudah absen masuk hari ini jam ${myAtt[0].time}` : "Belum absen masuk hari ini.";
+      const myTodos = state.todos.filter((t) => t.employeeId === state.user.id);
+      document.getElementById("emp-todos").innerHTML = myTodos.length ? myTodos.map((t) => `
+        <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold ${t.done ? "line-through text-slate-400" : "text-slate-800"}">${t.title}</div>
+            <div class="text-[11px] text-slate-500">${t.done ? "Selesai (bukti terkirim)" : "Belum selesai"}</div>
+          </div>
+          ${t.done ? `<span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Selesai</span>`
+            : `<button onclick="openTodoProofModal('${t.id}', '${t.title.replace(/'/g, "\\'")}')" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Klik Selesai + Foto</button>`}
+        </div>
+      `).join("") : `<p class="text-xs text-slate-400">Belum ada tugas.</p>`;
+    }
+
+    function renderAdmin() {
+      if (state.role !== "admin") return;
+      document.getElementById("admin-att-list").innerHTML = state.attendance.slice(0, 20).map((a) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div><span class="font-semibold">${a.employeeName}</span> • ${a.date} ${a.time}</div>
+          <span class="text-[11px] text-slate-500">${a.photoBase64 ? "Ada foto" : a.photoExpired ? "Foto dihapus otomatis" : "-"}</span>
+        </div>
+      `).join("") || `<p class="text-slate-400">Belum ada absensi.</p>`;
+
+      const photos = [];
+      state.attendance.forEach((a) => a.photoBase64 && photos.push({ type: "Absen Masuk", name: a.employeeName, meta: `${a.date} ${a.time}`, src: a.photoBase64 }));
+      state.todos.forEach((t) => t.proofPhotoBase64 && photos.push({ type: "Bukti To-Do", name: `${t.employeeName} — ${t.title}`, meta: t.proofPhotoDate || todayKey(), src: t.proofPhotoBase64 }));
+
+      document.getElementById("admin-photo-gallery").innerHTML = photos.length ? photos.map((p) => `
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+          <img src="${p.src}" alt="${p.type}" class="w-full h-44 object-cover" />
+          <div class="p-2.5 text-xs">
+            <div class="font-bold text-indigo-700">${p.type}</div>
+            <div class="font-semibold text-slate-800 truncate">${p.name}</div>
+            <div class="text-slate-500">${p.meta}</div>
+          </div>
+        </div>
+      `).join("") : `<p class="text-xs text-slate-400 col-span-2">Belum ada foto aktif hari ini.</p>`;
+    }
+
+    ensureSeedData();
+  </script>
+</body>
+</html>
