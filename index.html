@@ -1,559 +1,1919 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cayous Group — Sistem Tim, Absensi, To-Do, Bonus & Cashbon</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>body { font-family: 'Inter', sans-serif; }</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cayous Group — Sistem Tim, Absensi, To-Do, Bonus & Cashbon</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'nav': '0 -4px 20px -2px rgba(15, 23, 42, 0.08)',
+                        'card': '0 2px 12px -2px rgba(15, 23, 42, 0.05)',
+                    }
+                }
+            }
+        };
+    </script>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-sm font-medium text-white shadow-lg"></div>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex justify-center">
 
-  <!-- Login -->
-  <div id="login-screen" class="min-h-screen bg-gradient-to-b from-indigo-700 via-indigo-600 to-purple-700 flex flex-col items-center justify-center p-4">
-    <div class="w-full max-w-md">
-      <div class="text-center text-white mb-6">
-        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-white/15 flex items-center justify-center text-xl font-bold">CG</div>
-        <h1 class="text-2xl font-extrabold">Cayous Group</h1>
-        <p class="text-sm text-indigo-100 mt-1">Sistem Tim, Absensi, To-Do, Bonus & Cashbon</p>
-        <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
-          <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
-          <span id="conn-status">Menghubungkan...</span>
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+    <!-- Modal Preview Foto (Admin) -->
+    <div id="photo-view-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                <div class="min-w-0">
+                    <p id="photo-view-title" class="text-sm font-bold text-slate-900 truncate">Foto Bukti</p>
+                    <p id="photo-view-meta" class="text-[11px] text-slate-500 truncate"></p>
+                </div>
+                <button id="btn-close-photo-view" type="button" class="p-2 rounded-full text-slate-500 hover:bg-slate-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <img id="photo-view-img" src="" alt="Bukti Foto" class="w-full max-h-[70vh] object-contain bg-slate-950">
         </div>
-      </div>
-
-      <div class="bg-white rounded-3xl shadow-2xl p-6">
-        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-5">
-          <button id="tab-emp" type="button" class="py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm">Login Karyawan</button>
-          <button id="tab-adm" type="button" class="py-2 rounded-lg text-sm font-semibold text-slate-600">Login Admin</button>
-        </div>
-
-        <form id="form-emp-login" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Nama Karyawan</label>
-            <select id="emp-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
-              <option value="">-- Memuat karyawan --</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Karyawan</label>
-            <input id="emp-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" required />
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Masuk sebagai Karyawan</button>
-          <p class="text-[11px] text-center text-slate-400">Akun awal: Budi (1111) / Siti (2222)</p>
-        </form>
-
-        <form id="form-adm-login" class="space-y-4 hidden">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Admin</label>
-            <input id="adm-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Default: 1234" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" required />
-          </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm">Masuk sebagai Admin</button>
-        </form>
-      </div>
     </div>
-  </div>
 
-  <!-- App -->
-  <div id="app-screen" class="hidden min-h-screen pb-24">
-    <header class="sticky top-0 z-30 bg-indigo-700 text-white px-4 py-3 shadow flex items-center justify-between">
-      <div>
-        <div class="text-sm font-bold">Cayous Group <span id="role-badge" class="ml-1 text-[11px] px-2 py-0.5 rounded-full bg-white/20"></span></div>
-        <div id="user-label" class="text-xs text-indigo-100"></div>
-      </div>
-      <button id="btn-logout" type="button" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg font-semibold">Keluar</button>
-    </header>
-
-    <main class="max-w-3xl mx-auto p-4 space-y-4">
-      <!-- Navigasi Tab Utama (Fitur Awal Utuh) -->
-      <div class="flex gap-2 overflow-x-auto pb-1">
-        <button data-tab="absen" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shrink-0">Absensi & Foto</button>
-        <button data-tab="todo" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 shrink-0">To-Do List</button>
-        <button data-tab="keuangan" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 shrink-0">Bonus & Cashbon</button>
-        <button id="nav-admin" data-tab="admin" class="nav-btn hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 shrink-0">Admin & Galeri</button>
-      </div>
-
-      <!-- TAB 1: ABSENSI + FOTO -->
-      <section id="tab-absen" class="tab-panel space-y-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-bold text-slate-900">Absensi Masuk</h2>
-            <span id="today-label" class="text-xs text-slate-500"></span>
-          </div>
-          <p class="text-xs text-slate-500">Wajib foto bukti absen masuk. Dikompres otomatis & foto dihapus keesokan hari.</p>
-          <input id="att-photo-input" type="file" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
-          <img id="att-photo-preview" class="hidden w-full max-h-56 object-cover rounded-xl border border-slate-200" alt="Preview Absen" />
-          <button id="btn-checkin" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm">Kirim Absen Masuk + Foto</button>
-          <div id="att-status" class="text-xs text-slate-600"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
-          <h3 class="font-bold text-sm text-slate-900">Riwayat Absensi</h3>
-          <div id="att-history" class="space-y-2 text-xs"></div>
-        </div>
-      </section>
-
-      <!-- TAB 2: TO-DO LIST + FOTO BUKTI -->
-      <section id="tab-todo" class="tab-panel hidden space-y-4">
-        <form id="form-add-todo-adm" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h2 class="font-bold text-slate-900">Tambah Tugas Karyawan (Admin)</h2>
-          <div class="grid sm:grid-cols-2 gap-2">
-            <select id="todo-emp" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" required></select>
-            <input id="todo-title" type="text" placeholder="Contoh: Packing paket Shopee & TikTok" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-          </div>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Simpan Tugas</button>
-        </form>
-
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h2 class="font-bold text-slate-900">Daftar To-Do List</h2>
-          <div id="todo-list" class="space-y-2.5"></div>
-        </div>
-      </section>
-
-      <!-- TAB 3: BONUS & CASHBON -->
-      <section id="tab-keuangan" class="tab-panel hidden space-y-4">
-        <form id="form-cashbon" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h2 class="font-bold text-slate-900">Pengajuan Cashbon</h2>
-          <div class="grid sm:grid-cols-2 gap-2">
-            <input id="cb-amount" type="number" min="1000" step="1000" placeholder="Nominal (Rp), misal 100000" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-            <input id="cb-note" type="text" placeholder="Keperluan singkat" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-          </div>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Ajukan Cashbon</button>
-        </form>
-
-        <form id="form-bonus" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h2 class="font-bold text-slate-900">Input Bonus (Admin)</h2>
-          <div class="grid sm:grid-cols-3 gap-2">
-            <select id="bonus-emp" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" required></select>
-            <input id="bonus-amount" type="number" min="1000" step="1000" placeholder="Nominal Bonus (Rp)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-            <input id="bonus-note" type="text" placeholder="Keterangan (misal: resi/box)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-          </div>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Simpan Bonus</button>
-        </form>
-
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
-          <h3 class="font-bold text-sm text-slate-900">Catatan Bonus & Cashbon</h3>
-          <div id="finance-list" class="space-y-2 text-xs"></div>
-        </div>
-      </section>
-
-      <!-- TAB 4: ADMIN & GALERI FOTO -->
-      <section id="tab-admin" class="tab-panel hidden space-y-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between gap-2">
+    <!-- Modal Bukti Foto To-Do (Karyawan) -->
+    <div id="todo-proof-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md p-6 pb-8 sm:pb-6 space-y-3">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-2 sm:hidden"></div>
             <div>
-              <h2 class="font-bold text-slate-900">Galeri Foto Bukti (Admin)</h2>
-              <p class="text-xs text-slate-500">Foto absen masuk & bukti selesai To-Do hari ini.</p>
+                <h3 class="text-base font-bold text-slate-900">Bukti Foto Selesai To-Do</h3>
+                <p id="proof-todo-title" class="text-xs text-slate-500 mt-0.5">-</p>
             </div>
-            <button id="btn-cleanup-now" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100">Bersihkan Foto Lama</button>
-          </div>
-          <div id="admin-photo-gallery" class="grid sm:grid-cols-2 gap-3"></div>
+            <input id="proof-photo-input" type="file" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold">
+            <p id="proof-photo-meta" class="text-[11px] text-slate-500"></p>
+            <img id="proof-photo-preview" src="" alt="Preview Bukti" class="hidden w-full max-h-56 object-cover rounded-2xl border border-slate-200">
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" id="btn-cancel-proof" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button type="button" id="btn-submit-proof" class="py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition">Tandai Selesai</button>
+            </div>
         </div>
-
-        <form id="form-add-emp" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-          <h3 class="font-bold text-sm text-slate-900">Tambah Akun Karyawan</h3>
-          <div class="grid sm:grid-cols-3 gap-2">
-            <input id="new-emp-id" type="text" placeholder="ID (misal: yoga)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-            <input id="new-emp-name" type="text" placeholder="Nama" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-            <input id="new-emp-pin" type="text" inputmode="numeric" maxlength="6" placeholder="PIN (4-6 digit)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-          </div>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Tambah Karyawan</button>
-        </form>
-
-        <form id="form-change-pin" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center gap-2">
-          <input id="new-adm-pin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN Admin baru (4-6 digit)" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-2 text-sm" required />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Simpan PIN</button>
-        </form>
-      </section>
-    </main>
-  </div>
-
-  <!-- Modal Bukti Foto To-Do -->
-  <div id="todo-proof-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3">
-      <h3 class="font-bold text-slate-900">Bukti Foto Selesai To-Do</h3>
-      <p id="proof-todo-title" class="text-xs text-slate-500"></p>
-      <input id="proof-photo-input" type="file" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
-      <img id="proof-photo-preview" class="hidden w-full max-h-56 object-cover rounded-xl border border-slate-200" alt="Preview Bukti" />
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="btn-cancel-proof" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
-        <button id="btn-submit-proof" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Tandai Selesai</button>
-      </div>
     </div>
-  </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAnalytics, isSupported as isAnalyticsSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
-    import {
-      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteField,
-      onSnapshot, getDocs, query, orderBy
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAj76Jbdo1SIz282TvJcTTpJ70eqbtw0BA",
-      authDomain: "cayous-absen-fix.firebaseapp.com",
-      projectId: "cayous-absen-fix",
-      storageBucket: "cayous-absen-fix.firebasestorage.app",
-      messagingSenderId: "112994499918",
-      appId: "1:112994499918:web:f415a010e9a6588e14b21f",
-      measurementId: "G-77JGC4ETBM"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    isAnalyticsSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
-    const db = getFirestore(app);
-
-    const todayKey = () => {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    };
-    const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
-
-    const toast = (msg, type = "ok") => {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-medium text-white shadow-lg ${type === "err" ? "bg-rose-600" : "bg-emerald-600"}`;
-      el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 2800);
-    };
-
-    async function compressImage(file, maxWidth = 640, quality = 0.6) {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(r.result);
-        r.onerror = reject;
-        r.readAsDataURL(file);
-      });
-      const img = await new Promise((resolve, reject) => {
-        const i = new Image();
-        i.onload = () => resolve(i);
-        i.onerror = reject;
-        i.src = dataUrl;
-      });
-      const scale = Math.min(1, maxWidth / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      let out = canvas.toDataURL("image/jpeg", quality);
-      if (out.length > 750000) out = canvas.toDataURL("image/jpeg", 0.4);
-      return out;
-    }
-
-    let state = {
-      role: null, user: null, adminPin: "1234",
-      employees: [], attendance: [], todos: [], cashbon: [],
-      pendingTodoId: null, pendingProofBase64: null, pendingAttBase64: null
-    };
-
-    async function cleanupExpiredPhotos() {
-      const today = todayKey();
-      const [attSnap, todoSnap] = await Promise.all([getDocs(collection(db, "attendance")), getDocs(collection(db, "todos"))]);
-      const jobs = [];
-      attSnap.forEach((d) => {
-        const x = d.data();
-        if (x.photoBase64 && x.photoDate && x.photoDate < today) {
-          jobs.push(updateDoc(doc(db, "attendance", d.id), { photoBase64: deleteField(), photoExpired: true }));
-        }
-      });
-      todoSnap.forEach((d) => {
-        const x = d.data();
-        if (x.proofPhotoBase64 && x.proofPhotoDate && x.proofPhotoDate < today) {
-          jobs.push(updateDoc(doc(db, "todos", d.id), { proofPhotoBase64: deleteField(), proofPhotoExpired: true }));
-        }
-      });
-      if (jobs.length) await Promise.all(jobs);
-      return jobs.length;
-    }
-
-    async function ensureSeedData() {
-      const empSnap = await getDocs(collection(db, "employees"));
-      if (empSnap.empty) {
-        await setDoc(doc(db, "employees", "budi"), { name: "Budi", pin: "1111" });
-        await setDoc(doc(db, "employees", "siti"), { name: "Siti", pin: "2222" });
-      }
-      await cleanupExpiredPhotos().catch(() => {});
-    }
-
-    onSnapshot(collection(db, "settings"), (snap) => {
-      const adm = snap.docs.find((d) => d.id === "admin");
-      if (adm?.data()?.pin) state.adminPin = String(adm.data().pin);
-    });
-
-    onSnapshot(collection(db, "employees"), (snap) => {
-      state.employees = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const opts = state.employees.map((e) => `<option value="${e.id}">${e.name}</option>`).join("");
-      document.getElementById("emp-select").innerHTML = state.employees.length ? `<option value="">-- Pilih Nama Anda --</option>` + opts : `<option value="">Belum ada karyawan</option>`;
-      document.getElementById("todo-emp").innerHTML = opts;
-      document.getElementById("bonus-emp").innerHTML = opts;
-    }, () => {
-      document.getElementById("conn-status").textContent = "Offline";
-      document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-rose-400";
-    });
-
-    onSnapshot(query(collection(db, "attendance"), orderBy("createdAt", "desc")), (snap) => {
-      state.attendance = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      document.getElementById("conn-status").textContent = "Online";
-      document.getElementById("conn-dot").className = "w-2 h-2 rounded-full bg-emerald-400";
-      renderAll();
-    });
-
-    onSnapshot(query(collection(db, "todos"), orderBy("createdAt", "desc")), (snap) => {
-      state.todos = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      renderAll();
-    });
-
-    onSnapshot(query(collection(db, "cashbon"), orderBy("createdAt", "desc")), (snap) => {
-      state.cashbon = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      renderAll();
-    });
-
-    // Navigasi tab
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".nav-btn").forEach((b) => b.className = "nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 shrink-0" + (b.id === "nav-admin" && state.role !== "admin" ? " hidden" : ""));
-        btn.className = "nav-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shrink-0";
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
-        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
-      };
-    });
-
-    // Login
-    const tabEmp = document.getElementById("tab-emp"), tabAdm = document.getElementById("tab-adm");
-    tabEmp.onclick = () => {
-      tabEmp.className = "py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm";
-      tabAdm.className = "py-2 rounded-lg text-sm font-semibold text-slate-600";
-      document.getElementById("form-emp-login").classList.remove("hidden");
-      document.getElementById("form-adm-login").classList.add("hidden");
-    };
-    tabAdm.onclick = () => {
-      tabAdm.className = "py-2 rounded-lg text-sm font-semibold bg-white text-indigo-700 shadow-sm";
-      tabEmp.className = "py-2 rounded-lg text-sm font-semibold text-slate-600";
-      document.getElementById("form-adm-login").classList.remove("hidden");
-      document.getElementById("form-emp-login").classList.add("hidden");
-    };
-
-    document.getElementById("form-emp-login").onsubmit = (e) => {
-      e.preventDefault();
-      const emp = state.employees.find((x) => x.id === document.getElementById("emp-select").value && String(x.pin) === document.getElementById("emp-pin").value.trim());
-      if (!emp) return toast("Nama atau PIN karyawan salah", "err");
-      state.role = "employee"; state.user = emp; showApp();
-    };
-
-    document.getElementById("form-adm-login").onsubmit = (e) => {
-      e.preventDefault();
-      if (document.getElementById("adm-pin").value.trim() !== state.adminPin) return toast("PIN Admin salah", "err");
-      state.role = "admin"; state.user = { id: "admin", name: "Admin" }; showApp();
-    };
-
-    document.getElementById("btn-logout").onclick = () => {
-      state.role = null; state.user = null;
-      document.getElementById("app-screen").classList.add("hidden");
-      document.getElementById("login-screen").classList.remove("hidden");
-    };
-
-    function showApp() {
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("app-screen").classList.remove("hidden");
-      document.getElementById("today-label").textContent = todayKey();
-      document.getElementById("role-badge").textContent = state.role === "admin" ? "ADMIN" : "KARYAWAN";
-      document.getElementById("user-label").textContent = state.user.name;
-      const isAdm = state.role === "admin";
-      document.getElementById("nav-admin").classList.toggle("hidden", !isAdm);
-      document.getElementById("form-add-todo-adm").classList.toggle("hidden", !isAdm);
-      document.getElementById("form-bonus").classList.toggle("hidden", !isAdm);
-      renderAll();
-    }
-
-    // Absen + Foto
-    document.getElementById("att-photo-input").onchange = async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      state.pendingAttBase64 = await compressImage(f);
-      const prev = document.getElementById("att-photo-preview");
-      prev.src = state.pendingAttBase64; prev.classList.remove("hidden");
-    };
-
-    document.getElementById("btn-checkin").onclick = async () => {
-      if (!state.pendingAttBase64) return toast("Wajib ambil/pilih foto absen masuk", "err");
-      const now = new Date();
-      await addDoc(collection(db, "attendance"), {
-        employeeId: state.user.id, employeeName: state.user.name,
-        date: todayKey(), time: now.toTimeString().slice(0, 5), createdAt: Date.now(),
-        photoBase64: state.pendingAttBase64, photoDate: todayKey()
-      });
-      state.pendingAttBase64 = null;
-      document.getElementById("att-photo-input").value = "";
-      document.getElementById("att-photo-preview").classList.add("hidden");
-      toast("Absen masuk + foto tersimpan");
-    };
-
-    // To-Do + Foto Bukti
-    const proofModal = document.getElementById("todo-proof-modal");
-    window.openTodoProofModal = (todoId, title) => {
-      state.pendingTodoId = todoId; state.pendingProofBase64 = null;
-      document.getElementById("proof-todo-title").textContent = title;
-      document.getElementById("proof-photo-input").value = "";
-      document.getElementById("proof-photo-preview").classList.add("hidden");
-      proofModal.classList.remove("hidden");
-    };
-    document.getElementById("btn-cancel-proof").onclick = () => proofModal.classList.add("hidden");
-    document.getElementById("proof-photo-input").onchange = async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      state.pendingProofBase64 = await compressImage(f);
-      const prev = document.getElementById("proof-photo-preview");
-      prev.src = state.pendingProofBase64; prev.classList.remove("hidden");
-    };
-    document.getElementById("btn-submit-proof").onclick = async () => {
-      if (!state.pendingProofBase64) return toast("Wajib sertakan foto bukti selesai", "err");
-      await updateDoc(doc(db, "todos", state.pendingTodoId), {
-        done: true, doneAt: Date.now(),
-        proofPhotoBase64: state.pendingProofBase64, proofPhotoDate: todayKey()
-      });
-      proofModal.classList.add("hidden");
-      toast("To-Do selesai + foto bukti tersimpan");
-    };
-
-    document.getElementById("form-add-todo-adm").onsubmit = async (e) => {
-      e.preventDefault();
-      const emp = state.employees.find((x) => x.id === document.getElementById("todo-emp").value);
-      const title = document.getElementById("todo-title").value.trim();
-      if (!emp || !title) return;
-      await addDoc(collection(db, "todos"), { employeeId: emp.id, employeeName: emp.name, title, done: false, createdAt: Date.now() });
-      document.getElementById("todo-title").value = "";
-      toast("Tugas ditambahkan");
-    };
-
-    // Cashbon & Bonus
-    document.getElementById("form-cashbon").onsubmit = async (e) => {
-      e.preventDefault();
-      await addDoc(collection(db, "cashbon"), {
-        type: "cashbon",
-        employeeId: state.user.id,
-        employeeName: state.user.name,
-        amount: Number(document.getElementById("cb-amount").value),
-        note: document.getElementById("cb-note").value.trim(),
-        status: state.role === "admin" ? "approved" : "pending",
-        createdAt: Date.now()
-      });
-      e.target.reset();
-      toast("Pengajuan cashbon terkirim");
-    };
-
-    document.getElementById("form-bonus").onsubmit = async (e) => {
-      e.preventDefault();
-      const emp = state.employees.find((x) => x.id === document.getElementById("bonus-emp").value);
-      if (!emp) return;
-      await addDoc(collection(db, "cashbon"), {
-        type: "bonus",
-        employeeId: emp.id,
-        employeeName: emp.name,
-        amount: Number(document.getElementById("bonus-amount").value),
-        note: document.getElementById("bonus-note").value.trim(),
-        status: "approved",
-        createdAt: Date.now()
-      });
-      e.target.reset();
-      toast("Bonus tersimpan");
-    };
-
-    window.setCashbonStatus = async (id, status) => {
-      await updateDoc(doc(db, "cashbon", id), { status });
-      toast(status === "approved" ? "Cashbon disetujui" : "Cashbon ditolak");
-    };
-
-    // Admin tools
-    document.getElementById("form-add-emp").onsubmit = async (e) => {
-      e.preventDefault();
-      const id = document.getElementById("new-emp-id").value.trim().toLowerCase();
-      const name = document.getElementById("new-emp-name").value.trim();
-      const pin = document.getElementById("new-emp-pin").value.trim();
-      await setDoc(doc(db, "employees", id), { name, pin });
-      e.target.reset();
-      toast("Akun karyawan ditambahkan");
-    };
-
-    document.getElementById("form-change-pin").onsubmit = async (e) => {
-      e.preventDefault();
-      const pin = document.getElementById("new-adm-pin").value.trim();
-      if (pin.length < 4) return toast("PIN minimal 4 digit", "err");
-      await setDoc(doc(db, "settings", "admin"), { pin }, { merge: true });
-      e.target.reset();
-      toast("PIN Admin diperbarui");
-    };
-
-    document.getElementById("btn-cleanup-now").onclick = async () => {
-      const count = await cleanupExpiredPhotos();
-      toast(count ? `${count} foto lama dihapus` : "Tidak ada foto lama untuk dihapus");
-    };
-
-    function renderAll() {
-      if (!state.role) return;
-      const isAdm = state.role === "admin";
-
-      const myAttToday = state.attendance.filter((a) => a.employeeId === state.user.id && a.date === todayKey());
-      document.getElementById("att-status").textContent = myAttToday.length ? `Sudah absen masuk hari ini jam ${myAttToday[0].time}` : "Belum absen masuk hari ini.";
-
-      const attRows = isAdm ? state.attendance.slice(0, 25) : state.attendance.filter((a) => a.employeeId === state.user.id).slice(0, 20);
-      document.getElementById("att-history").innerHTML = attRows.length ? attRows.map((a) => `
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-          <div><span class="font-semibold">${a.employeeName}</span> • ${a.date} ${a.time}</div>
-          <span class="text-[11px] text-slate-500">${a.photoBase64 ? "Ada foto" : a.photoExpired ? "Foto dihapus H+1" : "-"}</span>
-        </div>
-      `).join("") : `<p class="text-slate-400">Belum ada riwayat absen.</p>`;
-
-      const todoRows = isAdm ? state.todos : state.todos.filter((t) => t.employeeId === state.user.id);
-      document.getElementById("todo-list").innerHTML = todoRows.length ? todoRows.map((t) => `
-        <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-sm font-semibold ${t.done ? "line-through text-slate-400" : "text-slate-800"}">${t.title}</div>
-            <div class="text-[11px] text-slate-500">${t.employeeName} • ${t.done ? "Selesai (bukti foto)" : "Belum selesai"}</div>
-          </div>
-          ${t.done ? `<span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Selesai</span>`
-            : `<button onclick="openTodoProofModal('${t.id}', '${t.title.replace(/'/g, "\\'")}')" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Selesai + Foto</button>`}
-        </div>
-      `).join("") : `<p class="text-xs text-slate-400">Belum ada tugas.</p>`;
-
-      const finRows = isAdm ? state.cashbon : state.cashbon.filter((c) => c.employeeId === state.user.id);
-      document.getElementById("finance-list").innerHTML = finRows.length ? finRows.map((c) => `
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <div>
-            <span class="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded ${c.type === "bonus" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${c.type}</span>
-            <span class="font-semibold ml-1">${c.employeeName}</span> — ${rupiah(c.amount)}
-            <div class="text-slate-500">${c.note} (${c.status})</div>
-          </div>
-          ${isAdm && c.type === "cashbon" && c.status === "pending" ? `
-            <div class="flex gap-1">
-              <button onclick="setCashbonStatus('${c.id}','approved')" class="px-2 py-1 rounded bg-emerald-600 text-white font-semibold">ACC</button>
-              <button onclick="setCashbonStatus('${c.id}','rejected')" class="px-2 py-1 rounded bg-rose-600 text-white font-semibold">Tolak</button>
-            </div>` : ""}
-        </div>
-      `).join("") : `<p class="text-slate-400">Belum ada data bonus/cashbon.</p>`;
-
-      if (isAdm) {
-        const photos = [];
-        state.attendance.forEach((a) => a.photoBase64 && photos.push({ type: "Absen Masuk", name: a.employeeName, meta: `${a.date} ${a.time}`, src: a.photoBase64 }));
-        state.todos.forEach((t) => t.proofPhotoBase64 && photos.push({ type: "Bukti To-Do", name: `${t.employeeName} — ${t.title}`, meta: t.proofPhotoDate || todayKey(), src: t.proofPhotoBase64 }));
-        document.getElementById("admin-photo-gallery").innerHTML = photos.length ? photos.map((p) => `
-          <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-            <img src="${p.src}" alt="${p.type}" class="w-full h-44 object-cover" />
-            <div class="p-2.5 text-xs">
-              <div class="font-bold text-indigo-700">${p.type}</div>
-              <div class="font-semibold text-slate-800 truncate">${p.name}</div>
-              <div class="text-slate-500">${p.meta}</div>
+    <!-- Modal Edit Karyawan (Admin) -->
+    <div id="edit-emp-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md p-6 pb-8 sm:pb-6">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Edit Akun Karyawan</h3>
+                    <p class="text-xs text-slate-500">Perbarui nama, PIN login, atau gaji pokok khusus</p>
+                </div>
+                <button id="btn-close-edit-emp" type="button" class="p-2 rounded-full text-slate-400 hover:bg-slate-100 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
-          </div>
-        `).join("") : `<p class="text-xs text-slate-400 col-span-2">Belum ada foto aktif hari ini.</p>`;
-      }
-    }
+            <form id="edit-emp-form" class="space-y-3">
+                <input type="hidden" id="edit-emp-id">
+                <div>
+                    <label for="edit-emp-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Karyawan</label>
+                    <input type="text" id="edit-emp-name" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit-emp-pin" class="block text-xs font-semibold text-slate-600 mb-1">PIN Login</label>
+                        <input type="text" id="edit-emp-pin" inputmode="numeric" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label for="edit-emp-salary" class="block text-xs font-semibold text-slate-600 mb-1">Gaji Pokok (Opsional)</label>
+                        <input type="number" id="edit-emp-salary" min="0" placeholder="Ikut default" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" id="btn-cancel-edit-emp" class="py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                    <button type="submit" class="py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-    ensureSeedData();
-  </script>
+    <!-- Mobile App Shell -->
+    <div class="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col relative shadow-xl border-x border-slate-200/70">
+
+        <!-- LOGIN SCREEN -->
+        <section id="login-screen" class="flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-indigo-600 via-indigo-700 to-blue-800 text-white min-h-screen">
+            <div class="pt-6 text-center space-y-3">
+                <div class="w-16 h-16 rounded-3xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center mx-auto shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight">Cayous Group</h1>
+                    <p class="text-xs text-indigo-100 mt-1">Sistem Tim, Absensi, To-Do, Bonus & Cashbon</p>
+                </div>
+                <div class="flex flex-col items-center gap-1.5">
+                    <span id="login-conn-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-indigo-50 border border-white/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                        Menghubungkan...
+                    </span>
+                    <p id="login-conn-error" class="text-[11px] text-rose-100 bg-rose-600/80 px-3 py-1.5 rounded-xl max-w-xs hidden"></p>
+                </div>
+            </div>
+
+            <!-- Login Card -->
+            <div class="bg-white text-slate-800 rounded-3xl p-5 shadow-2xl space-y-5 my-6">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                    <button type="button" id="tab-login-emp" class="py-2.5 text-xs font-bold rounded-xl bg-white text-indigo-700 shadow-xs transition">
+                        Login Karyawan
+                    </button>
+                    <button type="button" id="tab-login-admin" class="py-2.5 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition">
+                        Login Admin
+                    </button>
+                </div>
+
+                <!-- Employee Login Form -->
+                <form id="form-login-emp" class="space-y-4">
+                    <div>
+                        <label for="login-emp-select" class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Nama Karyawan</label>
+                        <select id="login-emp-select" required class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                            <option value="">Memuat daftar karyawan...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="login-emp-pin" class="block text-xs font-semibold text-slate-600 mb-1.5">PIN Karyawan</label>
+                        <input
+                            type="password"
+                            id="login-emp-pin"
+                            inputmode="numeric"
+                            placeholder="••••"
+                            autocomplete="off"
+                            required
+                            class="w-full px-4 py-3 text-center text-lg font-mono tracking-[0.4em] bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                        >
+                    </div>
+                    <p id="login-emp-error" class="text-xs text-rose-600 font-semibold hidden"></p>
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm transition">
+                        Masuk sebagai Karyawan
+                    </button>
+                    <p class="text-[11px] text-center text-slate-400">Akun awal (jika kosong): <strong>Budi</strong> (<span class="font-mono">1111</span>) / <strong>Siti</strong> (<span class="font-mono">2222</span>).</p>
+                </form>
+
+                <!-- Admin Login Form -->
+                <form id="form-login-admin" class="space-y-4 hidden">
+                    <div>
+                        <label for="login-admin-pin" class="block text-xs font-semibold text-slate-600 mb-1.5">PIN Admin (Default: 1234)</label>
+                        <input
+                            type="password"
+                            id="login-admin-pin"
+                            inputmode="numeric"
+                            placeholder="••••"
+                            autocomplete="off"
+                            required
+                            class="w-full px-4 py-3 text-center text-lg font-mono tracking-[0.4em] bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                        >
+                    </div>
+                    <p id="login-admin-error" class="text-xs text-rose-600 font-semibold hidden"></p>
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-bold shadow-sm transition">
+                        Masuk Panel Admin
+                    </button>
+                </form>
+            </div>
+
+            <p class="text-center text-[11px] text-indigo-200/80 pb-2">Cayous Group • Firestore Real-time Sync</p>
+        </section>
+
+        <!-- MAIN APP -->
+        <div id="main-app" class="flex-1 flex flex-col hidden">
+
+            <!-- Header -->
+            <header class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-700 text-white px-5 pt-5 pb-5 rounded-b-[28px] shadow-md sticky top-0 z-30">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-base font-extrabold tracking-tight leading-none truncate">Cayous Group</h1>
+                                <span id="conn-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/20 text-amber-100 border border-amber-300/30 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                                    Menghubungkan
+                                </span>
+                            </div>
+                            <p id="header-user-label" class="text-xs text-indigo-100 mt-1 truncate">Halo, User</p>
+                        </div>
+                    </div>
+
+                    <button
+                        id="btn-logout"
+                        type="button"
+                        class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 text-[11px] font-bold transition shrink-0"
+                    >
+                        Keluar
+                    </button>
+                </div>
+
+                <!-- Live WIB Clock & Date -->
+                <div class="mt-3.5 bg-white/10 backdrop-blur-sm rounded-2xl px-4 py-2 border border-white/15 flex items-center justify-between gap-2">
+                    <p id="realtime-date" class="text-[11px] font-medium text-indigo-100 truncate">Memuat tanggal...</p>
+                    <p id="realtime-clock" class="text-xs font-mono font-bold text-white tracking-wider shrink-0">--:--:-- WIB</p>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <main class="flex-1 px-4 pt-4 pb-28 space-y-4 overflow-y-auto">
+
+                <!-- TAB 1: ABSEN -->
+                <section id="tab-home" class="space-y-4">
+                    <!-- Employee Check-In / Check-Out -->
+                    <div id="emp-attendance-card" class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Absensi Hari Ini</h2>
+                                <p class="text-[11px] text-slate-500" id="work-hours-label">Jam kerja 09:00 – 17:00 WIB</p>
+                            </div>
+                            <span id="home-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                Belum Hadir
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-slate-50 rounded-2xl p-3.5 text-center border border-slate-100">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jam Masuk</p>
+                                <p id="home-clock-in" class="text-xl font-extrabold font-mono text-slate-800 mt-0.5">--:--</p>
+                                <p id="home-punctuality" class="text-[11px] font-semibold text-slate-400 mt-0.5">-</p>
+                            </div>
+                            <div class="bg-slate-50 rounded-2xl p-3.5 text-center border border-slate-100">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jam Pulang</p>
+                                <p id="home-clock-out" class="text-xl font-extrabold font-mono text-slate-800 mt-0.5">--:--</p>
+                                <p id="home-resi-count" class="text-[11px] font-semibold text-indigo-600 mt-0.5">0 resi</p>
+                            </div>
+                        </div>
+
+                        <!-- Foto Wajib Absen Masuk -->
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-bold text-slate-800">Foto Bukti Absen Masuk (Wajib)</p>
+                                <span class="text-[10px] font-semibold text-indigo-600">Auto-hapus H+1</span>
+                            </div>
+                            <input id="att-photo-input" type="file" accept="image/*" capture="environment" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold">
+                            <p id="att-photo-meta" class="text-[10px] text-slate-500"></p>
+                            <img id="att-photo-preview" src="" alt="Preview Absen" class="hidden w-full max-h-48 object-cover rounded-xl border border-slate-200">
+                        </div>
+
+                        <!-- Input Resi Harian (Karyawan) -->
+                        <div class="bg-indigo-50/70 rounded-2xl p-3.5 border border-indigo-100 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-slate-800">Jumlah Resi Hari Ini</p>
+                                <p class="text-[10px] text-slate-500">Simpan resi setelah Absen Masuk</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <input type="number" id="home-resi-input" min="0" value="0" class="w-16 px-2.5 py-2 text-center font-mono text-sm font-bold bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <button id="btn-save-resi" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-xs font-bold transition">Simpan</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button
+                                id="btn-clock-in"
+                                type="button"
+                                class="w-full py-3.5 rounded-2xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm transition"
+                            >
+                                Absen Masuk
+                            </button>
+                            <button
+                                id="btn-clock-out"
+                                type="button"
+                                class="w-full py-3.5 rounded-2xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm transition"
+                            >
+                                Absen Pulang
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Employee Today Estimated Earnings & Read-only Cashbon -->
+                    <div id="emp-today-summary" class="space-y-3">
+                        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-3xl p-5 shadow-card">
+                            <p class="text-xs font-bold uppercase tracking-wider text-emerald-100">Estimasi Pendapatan Hari Ini</p>
+                            <p id="home-today-total" class="text-3xl font-extrabold font-mono tracking-tight mt-1">Rp0</p>
+                            <div class="grid grid-cols-2 gap-2.5 mt-4">
+                                <div class="bg-white/15 rounded-2xl p-2.5">
+                                    <p class="text-[10px] font-semibold text-emerald-100">Uang Makan</p>
+                                    <p id="home-today-meal" class="text-sm font-bold font-mono mt-0.5">Rp0</p>
+                                </div>
+                                <div class="bg-white/15 rounded-2xl p-2.5">
+                                    <p class="text-[10px] font-semibold text-emerald-100">Bonus Resi</p>
+                                    <p id="home-today-bonus" class="text-sm font-bold font-mono mt-0.5">Rp0</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-4 shadow-card border border-rose-100 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-xs font-bold text-slate-900">Sisa Cashbon / Piutang</p>
+                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Hanya Baca</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Potongan otomatis pada rekap THP</p>
+                            </div>
+                            <p id="home-cashbon-balance" class="text-lg font-extrabold font-mono text-rose-600 shrink-0">Rp0</p>
+                        </div>
+                    </div>
+
+                    <!-- Admin Quick Stats -->
+                    <div id="admin-home-stats" class="grid grid-cols-2 gap-3 hidden">
+                        <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Hadir Hari Ini</p>
+                            <p id="stat-present-today" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+                        </div>
+                        <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Total Karyawan</p>
+                            <p id="stat-total-emp" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Attendance History -->
+                    <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Riwayat Absensi</h3>
+                                <p id="home-history-subtitle" class="text-[11px] text-slate-500">Data kehadiran</p>
+                            </div>
+                            <input type="month" id="home-history-month" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div id="home-history-list" class="space-y-2.5"></div>
+                        <div id="home-history-empty" class="text-center py-6 text-xs text-slate-400 hidden">Belum ada data absensi pada bulan ini.</div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: TO-DO LIST -->
+                <section id="tab-todo" class="space-y-4 hidden">
+                    <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">To-Do List Harian</h2>
+                                <p id="todo-summary" class="text-xs text-slate-500 mt-0.5">0 dari 0 tugas selesai</p>
+                            </div>
+                            <span id="todo-pct-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">0%</span>
+                        </div>
+
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div id="todo-progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+
+                        <!-- Admin Create Task Form -->
+                        <form id="todo-add-form" class="space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 hidden">
+                            <input type="text" id="todo-title-input" required placeholder="Tulis tugas harian baru..." autocomplete="off" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <div class="flex gap-2">
+                                <select id="todo-assign-select" class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="ALL">Semua Karyawan</option>
+                                </select>
+                                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0">
+                                    + Tambah
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Admin Filter by Assignee -->
+                        <div id="todo-admin-filter-wrap" class="flex gap-2 hidden">
+                            <select id="todo-filter-emp" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="FILTER_ALL">Filter: Semua Target</option>
+                                <option value="ALL">Hanya: Semua Karyawan</option>
+                            </select>
+                        </div>
+
+                        <!-- Filter by Status -->
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                            <button type="button" data-todo-status="all" class="todo-status-btn py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-xs transition">Semua</button>
+                            <button type="button" data-todo-status="pending" class="todo-status-btn py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-900 transition">Belum</button>
+                            <button type="button" data-todo-status="completed" class="todo-status-btn py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-900 transition">Selesai</button>
+                        </div>
+
+                        <ul id="todo-list" class="space-y-2.5"></ul>
+                        <div id="todo-empty" class="text-center py-8 text-xs text-slate-400 hidden">Belum ada tugas untuk ditampilkan.</div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: CASHBON -->
+                <section id="tab-cashbon" class="space-y-4 hidden">
+                    <div class="bg-white rounded-3xl p-5 shadow-card border border-rose-100">
+                        <p id="cashbon-card-title" class="text-xs font-bold uppercase tracking-wider text-rose-600">Sisa Cashbon / Piutang</p>
+                        <p id="cashbon-card-amount" class="text-3xl font-extrabold font-mono text-rose-700 mt-1">Rp0</p>
+                        <p id="cashbon-card-subtitle" class="text-[11px] text-slate-500 mt-1">Otomatis terhubung dengan rekap gaji</p>
+                    </div>
+
+                    <!-- Admin Cashbon Form -->
+                    <div id="cashbon-admin-form-card" class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-3 hidden">
+                        <h3 class="text-sm font-bold text-slate-900">Catat Transaksi Baru</h3>
+                        <form id="cashbon-form" class="space-y-2.5">
+                            <select id="cb-emp-select" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <select id="cb-type" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="CASHBON">Cashbon (+)</option>
+                                    <option value="BAYAR">Cicilan / Bayar (-)</option>
+                                </select>
+                                <input type="number" id="cb-amount" min="1" required placeholder="Nominal Rp" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <input type="date" id="cb-date" required class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <input type="text" id="cb-note" placeholder="Catatan..." class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-bold shadow-sm transition">
+                                Simpan Transaksi Cashbon
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Cashbon History -->
+                    <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-900">Riwayat Transaksi</h3>
+                        <div id="cashbon-list" class="space-y-2.5"></div>
+                        <div id="cashbon-empty" class="text-center py-6 text-xs text-slate-400 hidden">Belum ada riwayat cashbon.</div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: REKAP / KELOLA -->
+                <section id="tab-manage" class="space-y-4 hidden">
+                    <!-- Employee Personal Recap -->
+                    <div id="manage-emp-view" class="space-y-4 hidden">
+                        <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900" id="emp-profile-name">-</h2>
+                                    <p class="text-xs text-slate-500">Rekap Gaji Bulanan Karyawan</p>
+                                </div>
+                                <input type="month" id="emp-recap-month" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold">
+                            </div>
+
+                            <div class="bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-2xl p-4">
+                                <p class="text-[11px] font-semibold text-indigo-100 uppercase tracking-wider">Estimasi Gaji Bersih (THP)</p>
+                                <p id="emp-recap-thp" class="text-2xl font-extrabold font-mono mt-1">Rp0</p>
+                            </div>
+
+                            <div class="space-y-2 text-xs pt-1">
+                                <div class="flex justify-between py-1.5 border-b border-slate-100">
+                                    <span class="text-slate-500">Total Hari Masuk</span>
+                                    <span id="emp-recap-days" class="font-bold text-slate-800">0 hari</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-100">
+                                    <span class="text-slate-500">Gaji Pokok</span>
+                                    <span id="emp-recap-base" class="font-mono font-semibold text-slate-800">Rp0</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-100">
+                                    <span class="text-slate-500">Total Uang Makan</span>
+                                    <span id="emp-recap-meal" class="font-mono font-semibold text-slate-800">Rp0</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-100">
+                                    <span class="text-slate-500">Total Resi & Bonus</span>
+                                    <span id="emp-recap-bonus" class="font-mono font-semibold text-slate-800">0 resi (Rp0)</span>
+                                </div>
+                                <div class="flex justify-between py-1.5">
+                                    <span class="text-rose-600 font-semibold">Potongan Cashbon</span>
+                                    <span id="emp-recap-cashbon" class="font-mono font-bold text-rose-600">-Rp0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Management View -->
+                    <div id="manage-admin-view" class="space-y-4 hidden">
+                        <!-- Galeri Foto Harian Admin -->
+                        <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900">Galeri Foto Bukti</h2>
+                                    <p class="text-[11px] text-slate-500">Foto absen masuk & bukti To-Do (auto-hapus H+1)</p>
+                                </div>
+                                <button id="btn-cleanup-photos" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition shrink-0">
+                                    Bersihkan Foto Lama
+                                </button>
+                            </div>
+                            <div id="admin-photo-gallery" class="grid grid-cols-2 gap-2.5"></div>
+                            <div id="admin-photo-empty" class="text-center py-4 text-xs text-slate-400 hidden">Belum ada foto aktif hari ini.</div>
+                        </div>
+
+                        <!-- Manage Employees -->
+                        <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-4">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Kelola Karyawan & PIN</h2>
+                                <p class="text-xs text-slate-500">Tambah, edit, atau hapus nama, PIN, dan gaji pokok khusus.</p>
+                            </div>
+                            <form id="add-emp-form" class="space-y-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                <input type="text" id="new-emp-name" required placeholder="Nama Karyawan (mis. Andi)" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <input type="text" id="new-emp-pin" inputmode="numeric" required placeholder="PIN Login (mis. 3333)" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <input type="number" id="new-emp-salary" min="0" placeholder="Gaji Pokok (opsional)" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                                    + Tambah Karyawan
+                                </button>
+                            </form>
+                            <div id="admin-emp-list" class="space-y-2"></div>
+                        </div>
+
+                        <!-- Monthly THP Recap & CSV Export -->
+                        <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-bold text-slate-900">Rekap Gaji Bersih (THP)</h3>
+                                <div class="flex items-center gap-2">
+                                    <input type="month" id="admin-recap-month" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-semibold">
+                                    <button id="btn-export-csv" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition shrink-0">
+                                        Export CSV
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="admin-recap-list" class="space-y-3"></div>
+                            <div id="admin-recap-empty" class="text-center py-6 text-xs text-slate-400 hidden">Belum ada data rekap untuk bulan ini.</div>
+                        </div>
+
+                        <!-- Admin Settings -->
+                        <div class="bg-white rounded-3xl p-5 shadow-card border border-slate-100 space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900">Pengaturan Tarif & PIN Admin</h3>
+                            <form id="settings-form" class="space-y-3">
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="set-base-salary" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Gaji Pokok Default</label>
+                                        <input type="number" id="set-base-salary" min="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold">
+                                    </div>
+                                    <div>
+                                        <label for="set-meal-rate" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Uang Makan / Hari</label>
+                                        <input type="number" id="set-meal-rate" min="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold">
+                                    </div>
+                                    <div>
+                                        <label for="set-resi-rate" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bonus / Resi (Rp)</label>
+                                        <input type="number" id="set-resi-rate" min="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold">
+                                    </div>
+                                    <div>
+                                        <label for="set-admin-pin" class="block text-[10px] font-bold text-slate-500 uppercase mb-1">PIN Admin Baru</label>
+                                        <input type="text" id="set-admin-pin" inputmode="numeric" placeholder="Kosong = tetap" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold">
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+                                    Simpan Pengaturan
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Bottom Navigation Bar -->
+            <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-nav px-2 py-2 z-40">
+                <div class="grid grid-cols-4 gap-1">
+                    <button type="button" data-nav="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-indigo-600 bg-indigo-50/80 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                        </svg>
+                        <span class="text-[10px] font-bold mt-1">Absen</span>
+                    </button>
+                    <button type="button" data-nav="todo" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-slate-600 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        <span class="text-[10px] font-bold mt-1">To-Do</span>
+                    </button>
+                    <button type="button" data-nav="cashbon" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-slate-600 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span class="text-[10px] font-bold mt-1">Cashbon</span>
+                    </button>
+                    <button type="button" data-nav="manage" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-slate-600 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                        <span id="nav-manage-label" class="text-[10px] font-bold mt-1">Rekap</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Single Clean Module Script: Firebase JS SDK v10.12.2 Modular CDN -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            deleteField,
+            getDocs,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Firebase Configuration (cayous-absen-fix)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAj76Jbdo1SIz282TvJcTTpJ70eqbtw0BA",
+            authDomain: "cayous-absen-fix.firebaseapp.com",
+            projectId: "cayous-absen-fix",
+            storageBucket: "cayous-absen-fix.firebasestorage.app",
+            messagingSenderId: "112994499918",
+            appId: "1:112994499918:web:f415a010e9a6588e14b21f",
+            measurementId: "G-77JGC4ETBM"
+        };
+
+        const DEFAULT_SETTINGS = {
+            adminPin: '1234',
+            defaultMeal: 15000,
+            defaultBonusPerResi: 3000,
+            defaultBaseSalary: 1500000,
+            workStart: '09:00',
+            workEnd: '17:00'
+        };
+
+        const SESSION_KEY = 'cayous_group_session_v2';
+
+        let db = null;
+        let session = null;
+        let activeTab = 'home';
+        let todoStatusFilter = 'all';
+        let todoEmpFilter = 'FILTER_ALL';
+
+        let pendingAttPhoto = null;
+        let pendingTodoId = null;
+        let pendingTodoPhoto = null;
+
+        let settings = { ...DEFAULT_SETTINGS };
+        let employeesList = [];
+        let attendanceList = [];
+        let todosList = [];
+        let cashbonList = [];
+
+        const $ = (id) => document.getElementById(id);
+
+        function escapeHtml(val) {
+            const div = document.createElement('div');
+            div.textContent = val == null ? '' : String(val);
+            return div.innerHTML;
+        }
+
+        function formatRupiah(num) {
+            const n = Math.round(Number(num) || 0);
+            const prefix = n < 0 ? '-Rp' : 'Rp';
+            return prefix + Math.abs(n).toLocaleString('id-ID');
+        }
+
+        function getTodayKey() {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Jakarta',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(new Date());
+        }
+
+        function getCurrentMonthKey() {
+            return getTodayKey().slice(0, 7);
+        }
+
+        function getDisplayDate() {
+            return new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            }).format(new Date());
+        }
+
+        function getCurrentTime(includeSeconds = false) {
+            return new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: includeSeconds ? '2-digit' : undefined,
+                hour12: false
+            }).format(new Date()).replace(/\./g, ':');
+        }
+
+        function isLateCheckIn(timeStr) {
+            if (!timeStr) return false;
+            const [wh, wm] = (settings.workStart || '09:00').split(':').map(n => parseInt(n, 10) || 0);
+            const [h, m] = timeStr.split(':').map(n => parseInt(n, 10) || 0);
+            return h > wh || (h === wh && m > wm);
+        }
+
+        async function compressImage(file, maxWidth = 640, quality = 0.6) {
+            const origKB = Math.round((file.size || 0) / 1024);
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+            const img = await new Promise((resolve, reject) => {
+                const i = new Image();
+                i.onload = () => resolve(i);
+                i.onerror = reject;
+                i.src = dataUrl;
+            });
+            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || maxWidth) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxWidth) * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let out = canvas.toDataURL('image/jpeg', quality);
+            if (out.length > 750000) out = canvas.toDataURL('image/jpeg', 0.4);
+            const compKB = Math.round((out.length * 3) / 4 / 1024);
+            return { dataUrl: out, origKB, compKB };
+        }
+
+        function showToast(message, type = 'success') {
+            const container = $('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : type === 'warning' ? 'bg-amber-500' : 'bg-slate-900';
+            toast.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg text-center pointer-events-auto transition-all duration-300 opacity-0 -translate-y-2`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function setConnBadge(status, label, errorDetail = '') {
+            const headerBadge = $('conn-badge');
+            const loginBadge = $('login-conn-badge');
+            const errBox = $('login-conn-error');
+
+            let badgeClasses = '';
+            let dotClasses = '';
+            if (status === 'online') {
+                badgeClasses = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-400/20 text-emerald-100 border border-emerald-300/30 shrink-0';
+                dotClasses = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+            } else if (status === 'connecting') {
+                badgeClasses = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-100 border border-amber-300/30 shrink-0';
+                dotClasses = 'w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse';
+            } else {
+                badgeClasses = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-400/20 text-rose-100 border border-rose-300/30 shrink-0';
+                dotClasses = 'w-1.5 h-1.5 rounded-full bg-rose-300';
+            }
+
+            [headerBadge, loginBadge].forEach(b => {
+                if (!b) return;
+                b.className = badgeClasses;
+                b.innerHTML = `<span class="${dotClasses}"></span>${escapeHtml(label)}`;
+            });
+
+            if (errBox) {
+                if (errorDetail) {
+                    errBox.textContent = errorDetail;
+                    errBox.classList.remove('hidden');
+                } else {
+                    errBox.textContent = '';
+                    errBox.classList.add('hidden');
+                }
+            }
+        }
+
+        function formatFirestoreError(err) {
+            const code = err?.code || '';
+            if (code === 'permission-denied') {
+                return 'Firestore menolak akses (permission-denied). Periksa tab Rules di Firebase Console.';
+            }
+            if (code === 'unavailable') {
+                return 'Jaringan tidak dapat menjangkau server Firestore. Cek koneksi internet Anda.';
+            }
+            return `Gagal terhubung ke Firestore: ${err?.message || code || 'Periksa Rules & jaringan.'}`;
+        }
+
+        function updateClock() {
+            const elDate = $('realtime-date');
+            const elClock = $('realtime-clock');
+            if (elDate) elDate.textContent = getDisplayDate();
+            if (elClock) elClock.textContent = `${getCurrentTime(true)} WIB`;
+        }
+
+        function saveSession(nextSession) {
+            session = nextSession;
+            try {
+                if (nextSession) sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+                else sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+        }
+
+        function loadSession() {
+            try {
+                const raw = sessionStorage.getItem(SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function getEmpName(empId) {
+            const emp = employeesList.find(e => e.id === empId);
+            return emp ? emp.name : '';
+        }
+
+        function getEmpBaseSalary(empId) {
+            const emp = employeesList.find(e => e.id === empId);
+            if (emp && Number(emp.baseSalary) > 0) return Number(emp.baseSalary);
+            return Number(settings.defaultBaseSalary) || 1500000;
+        }
+
+        function getCashbonBalance(empId) {
+            return cashbonList
+                .filter(c => c.empId === empId)
+                .reduce((sum, c) => sum + (c.type === 'BAYAR' ? -(Number(c.amount) || 0) : (Number(c.amount) || 0)), 0);
+        }
+
+        async function cleanupExpiredPhotos() {
+            if (!db) return 0;
+            const today = getTodayKey();
+            const [attSnap, todoSnap] = await Promise.all([
+                getDocs(collection(db, 'attendance')),
+                getDocs(collection(db, 'todos'))
+            ]);
+            const jobs = [];
+            attSnap.forEach(d => {
+                const x = d.data();
+                if (x.photoBase64 && x.photoDate && x.photoDate < today) {
+                    jobs.push(updateDoc(doc(db, 'attendance', d.id), { photoBase64: deleteField(), photoExpired: true }));
+                }
+            });
+            todoSnap.forEach(d => {
+                const x = d.data();
+                if (x.proofPhotoBase64 && x.proofPhotoDate && x.proofPhotoDate < today) {
+                    jobs.push(updateDoc(doc(db, 'todos', d.id), { proofPhotoBase64: deleteField(), proofPhotoExpired: true }));
+                }
+            });
+            if (jobs.length) await Promise.all(jobs);
+            return jobs.length;
+        }
+
+        function openPhotoModal(title, meta, src) {
+            if ($('photo-view-title')) $('photo-view-title').textContent = title;
+            if ($('photo-view-meta')) $('photo-view-meta').textContent = meta;
+            if ($('photo-view-img')) $('photo-view-img').src = src;
+            $('photo-view-modal')?.classList.remove('hidden');
+        }
+
+        function updateScreenVisibility() {
+            const loginScreen = $('login-screen');
+            const mainApp = $('main-app');
+            if (!session) {
+                loginScreen?.classList.remove('hidden');
+                mainApp?.classList.add('hidden');
+                populateLoginDropdown();
+                return;
+            }
+
+            loginScreen?.classList.add('hidden');
+            mainApp?.classList.remove('hidden');
+
+            const isAdmin = session.role === 'ADMIN';
+            if ($('header-user-label')) $('header-user-label').textContent = isAdmin ? 'Mode: Admin Pengelola' : `Halo, ${session.empName}`;
+            if ($('nav-manage-label')) $('nav-manage-label').textContent = isAdmin ? 'Kelola' : 'Rekap';
+
+            $('emp-attendance-card')?.classList.toggle('hidden', isAdmin);
+            $('emp-today-summary')?.classList.toggle('hidden', isAdmin);
+            $('admin-home-stats')?.classList.toggle('hidden', !isAdmin);
+
+            $('todo-add-form')?.classList.toggle('hidden', !isAdmin);
+            $('todo-admin-filter-wrap')?.classList.toggle('hidden', !isAdmin);
+
+            $('cashbon-admin-form-card')?.classList.toggle('hidden', !isAdmin);
+
+            $('manage-emp-view')?.classList.toggle('hidden', isAdmin);
+            $('manage-admin-view')?.classList.toggle('hidden', !isAdmin);
+
+            renderAll();
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            ['home', 'todo', 'cashbon', 'manage'].forEach(t => {
+                $(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === tab;
+                btn.className = isActive
+                    ? 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-indigo-600 bg-indigo-50/80 transition'
+                    : 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-slate-600 transition';
+            });
+            renderAll();
+        }
+
+        function populateLoginDropdown() {
+            const sel = $('login-emp-select');
+            if (!sel) return;
+            const prev = sel.value;
+            if (employeesList.length === 0) {
+                sel.innerHTML = '<option value="">Belum ada karyawan terdaftar</option>';
+                return;
+            }
+            sel.innerHTML = '<option value="">-- Pilih Nama Anda --</option>' +
+                employeesList.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join('');
+            if (prev && employeesList.some(e => e.id === prev)) sel.value = prev;
+        }
+
+        function populateEmployeeSelects() {
+            const todoAssign = $('todo-assign-select');
+            if (todoAssign) {
+                const prev = todoAssign.value;
+                todoAssign.innerHTML = '<option value="ALL">Semua Karyawan</option>' +
+                    employeesList.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join('');
+                if (prev && (prev === 'ALL' || employeesList.some(e => e.id === prev))) todoAssign.value = prev;
+            }
+
+            const todoFilter = $('todo-filter-emp');
+            if (todoFilter) {
+                const prev = todoFilter.value;
+                todoFilter.innerHTML = '<option value="FILTER_ALL">Filter: Semua Target</option><option value="ALL">Hanya: Semua Karyawan</option>' +
+                    employeesList.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join('');
+                if (prev) todoFilter.value = prev;
+            }
+
+            const cbSelect = $('cb-emp-select');
+            if (cbSelect) {
+                const prev = cbSelect.value;
+                cbSelect.innerHTML = '<option value="">-- Pilih Karyawan --</option>' +
+                    employeesList.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join('');
+                if (prev && employeesList.some(e => e.id === prev)) cbSelect.value = prev;
+            }
+        }
+
+        function renderHome() {
+            if (!session) return;
+            const isAdmin = session.role === 'ADMIN';
+            const todayKey = getTodayKey();
+            const monthKey = $('home-history-month')?.value || getCurrentMonthKey();
+
+            if ($('work-hours-label')) {
+                $('work-hours-label').textContent = `Jam kerja ${settings.workStart || '09:00'} – ${settings.workEnd || '17:00'} WIB`;
+            }
+
+            if (!isAdmin) {
+                const todayRec = attendanceList.find(a => a.date === todayKey && a.empId === session.empId);
+                const badge = $('home-status-badge');
+                const elIn = $('home-clock-in');
+                const elOut = $('home-clock-out');
+                const elPunc = $('home-punctuality');
+                const elResi = $('home-resi-count');
+                const inpResi = $('home-resi-input');
+                const btnSaveResi = $('btn-save-resi');
+                const btnIn = $('btn-clock-in');
+                const btnOut = $('btn-clock-out');
+                const elTotal = $('home-today-total');
+                const elMeal = $('home-today-meal');
+                const elBonus = $('home-today-bonus');
+                const elCb = $('home-cashbon-balance');
+
+                if (!todayRec) {
+                    if (badge) {
+                        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600';
+                        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Belum Hadir';
+                    }
+                    if (elIn) elIn.textContent = '--:--';
+                    if (elOut) elOut.textContent = '--:--';
+                    if (elPunc) { elPunc.textContent = '-'; elPunc.className = 'text-[11px] font-semibold text-slate-400 mt-0.5'; }
+                    if (elResi) elResi.textContent = '0 resi';
+                    if (inpResi) inpResi.value = '0';
+                    if (btnSaveResi) btnSaveResi.disabled = true;
+                    if (btnIn) btnIn.disabled = false;
+                    if (btnOut) btnOut.disabled = true;
+                    if (elMeal) elMeal.textContent = 'Rp0';
+                    if (elBonus) elBonus.textContent = 'Rp0';
+                    if (elTotal) elTotal.textContent = 'Rp0';
+                } else {
+                    const late = todayRec.status === 'Terlambat' || isLateCheckIn(todayRec.clockIn);
+                    const meal = Number(todayRec.mealAllowance) || 0;
+                    const resi = Number(todayRec.resiCount) || 0;
+                    const bonus = resi * (Number(settings.defaultBonusPerResi) || 0);
+
+                    if (elIn) elIn.textContent = todayRec.clockIn || '--:--';
+                    if (elOut) elOut.textContent = todayRec.clockOut || '--:--';
+                    if (elPunc) {
+                        elPunc.textContent = late ? 'Terlambat' : 'Tepat Waktu';
+                        elPunc.className = `text-[11px] font-semibold mt-0.5 ${late ? 'text-rose-600' : 'text-emerald-600'}`;
+                    }
+                    if (elResi) elResi.textContent = `${resi} resi`;
+                    if (inpResi && document.activeElement !== inpResi) inpResi.value = String(resi);
+                    if (btnSaveResi) btnSaveResi.disabled = false;
+                    if (elMeal) elMeal.textContent = formatRupiah(meal);
+                    if (elBonus) elBonus.textContent = formatRupiah(bonus);
+                    if (elTotal) elTotal.textContent = formatRupiah(meal + bonus);
+
+                    if (!todayRec.clockOut) {
+                        if (badge) {
+                            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700';
+                            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>Sudah Masuk';
+                        }
+                        if (btnIn) btnIn.disabled = true;
+                        if (btnOut) btnOut.disabled = false;
+                    } else {
+                        if (badge) {
+                            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700';
+                            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sudah Pulang';
+                        }
+                        if (btnIn) btnIn.disabled = true;
+                        if (btnOut) btnOut.disabled = true;
+                    }
+                }
+
+                if (elCb) {
+                    const bal = Math.max(0, getCashbonBalance(session.empId));
+                    elCb.textContent = formatRupiah(bal);
+                    elCb.className = `text-lg font-extrabold font-mono shrink-0 ${bal > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+                }
+            } else {
+                const presentToday = attendanceList.filter(a => a.date === todayKey).length;
+                if ($('stat-present-today')) $('stat-present-today').textContent = String(presentToday);
+                if ($('stat-total-emp')) $('stat-total-emp').textContent = String(employeesList.length);
+            }
+
+            if ($('home-history-subtitle')) {
+                $('home-history-subtitle').textContent = isAdmin ? 'Edit resi, lihat foto, atau hapus absen' : 'Riwayat kehadiran Anda';
+            }
+
+            const rows = attendanceList.filter(a => (a.date || '').startsWith(monthKey) && (isAdmin || a.empId === session.empId));
+            const listEl = $('home-history-list');
+            const emptyEl = $('home-history-empty');
+            if (!listEl || !emptyEl) return;
+
+            if (rows.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            listEl.innerHTML = rows.map(item => {
+                const late = item.status === 'Terlambat' || isLateCheckIn(item.clockIn);
+                const meal = Number(item.mealAllowance) || 0;
+                const resi = Number(item.resiCount) || 0;
+                const bonus = resi * (Number(settings.defaultBonusPerResi) || 0);
+                const badge = late
+                    ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700">Terlambat</span>'
+                    : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700">Tepat Waktu</span>';
+
+                const photoBtn = item.photoBase64
+                    ? `<button type="button" data-view-photo="att:${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold">Lihat Foto</button>`
+                    : `<span class="text-[10px] text-slate-400">${item.photoExpired ? 'Foto terhapus H+1' : 'Tanpa foto'}</span>`;
+
+                const adminBar = isAdmin
+                    ? `<div class="mt-2.5 pt-2.5 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-semibold text-slate-500">Resi:</span>
+                            <input type="number" min="0" value="${resi}" data-edit-resi="${escapeHtml(item.id)}" class="w-16 px-2 py-1 text-center font-mono text-xs font-bold bg-white border border-slate-200 rounded-lg">
+                            <span class="text-[11px] font-mono font-semibold text-indigo-700">${formatRupiah(bonus)}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            ${photoBtn}
+                            <button type="button" data-delete-att="${escapeHtml(item.id)}" class="text-[11px] font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg">Hapus</button>
+                        </div>
+                       </div>`
+                    : `<div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                        <span>${resi} resi • Bonus ${formatRupiah(bonus)}</span>
+                        <span>Makan ${formatRupiah(meal)}</span>
+                       </div>`;
+
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">${escapeHtml(item.empName || '-')}</p>
+                                <p class="text-[11px] text-slate-400">${escapeHtml(item.date || '')}</p>
+                            </div>
+                            ${badge}
+                        </div>
+                        <div class="flex items-center gap-4 mt-1.5 text-xs font-mono text-slate-700">
+                            <span>Masuk: <strong>${escapeHtml(item.clockIn || '-')}</strong></span>
+                            <span>Pulang: <strong>${escapeHtml(item.clockOut || '-')}</strong></span>
+                        </div>
+                        ${adminBar}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function isTodoDoneForUser(todo, empId) {
+            if (todo.assignedTo === 'ALL') {
+                return Array.isArray(todo.doneBy) && todo.doneBy.includes(empId);
+            }
+            return Boolean(todo.isDone);
+        }
+
+        function renderTodos() {
+            if (!session) return;
+            const isAdmin = session.role === 'ADMIN';
+
+            const visible = todosList.filter(t => {
+                if (!isAdmin) return t.assignedTo === 'ALL' || t.assignedTo === session.empId;
+                if (todoEmpFilter === 'FILTER_ALL') return true;
+                return t.assignedTo === todoEmpFilter;
+            });
+
+            const total = visible.length;
+            const doneCount = visible.filter(t => isAdmin
+                ? (t.assignedTo === 'ALL' ? (Array.isArray(t.doneBy) && t.doneBy.length > 0) : Boolean(t.isDone))
+                : isTodoDoneForUser(t, session.empId)
+            ).length;
+            const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+            if ($('todo-summary')) $('todo-summary').textContent = `${doneCount} dari ${total} tugas selesai`;
+            if ($('todo-pct-badge')) $('todo-pct-badge').textContent = `${pct}%`;
+            if ($('todo-progress-bar')) $('todo-progress-bar').style.width = `${pct}%`;
+
+            const filtered = visible.filter(t => {
+                const done = isAdmin
+                    ? (t.assignedTo === 'ALL' ? (Array.isArray(t.doneBy) && t.doneBy.length > 0) : Boolean(t.isDone))
+                    : isTodoDoneForUser(t, session.empId);
+                if (todoStatusFilter === 'pending') return !done;
+                if (todoStatusFilter === 'completed') return done;
+                return true;
+            });
+
+            const listEl = $('todo-list');
+            const emptyEl = $('todo-empty');
+            if (!listEl || !emptyEl) return;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            listEl.innerHTML = filtered.map(todo => {
+                const isAll = todo.assignedTo === 'ALL';
+                const targetLabel = isAll ? 'Semua Karyawan' : (getEmpName(todo.assignedTo) || todo.assignedName || 'Karyawan');
+                const done = isAdmin
+                    ? (isAll ? (Array.isArray(todo.doneBy) && todo.doneBy.length > 0) : Boolean(todo.isDone))
+                    : isTodoDoneForUser(todo, session.empId);
+
+                const statusBadge = done
+                    ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-700">Selesai</span>'
+                    : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-700">Belum</span>';
+                const targetBadge = `<span class="px-2 py-0.5 text-[10px] font-bold rounded-md ${isAll ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-700'}">${escapeHtml(targetLabel)}</span>`;
+                const proofBadge = todo.proofPhotoBase64
+                    ? `<button type="button" data-view-photo="todo:${escapeHtml(todo.id)}" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-700">Bukti Foto</button>`
+                    : (todo.proofPhotoExpired ? '<span class="text-[10px] text-slate-400">Foto H+1</span>' : '');
+
+                const doneByInfo = isAdmin && isAll
+                    ? `<p class="text-[10px] text-slate-500 mt-1">Selesai oleh: ${(todo.doneBy || []).length} orang</p>`
+                    : '';
+
+                const actionBtn = !isAdmin
+                    ? `<button type="button" data-toggle-todo="${escapeHtml(todo.id)}" class="px-3 py-2 rounded-xl text-xs font-bold shrink-0 ${done ? 'bg-slate-100 text-slate-600' : 'bg-emerald-600 text-white'}">${done ? 'Belum' : 'Selesai + Foto'}</button>`
+                    : `<button type="button" data-delete-todo="${escapeHtml(todo.id)}" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 shrink-0" title="Hapus">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                       </button>`;
+
+                return `
+                    <li class="flex items-center justify-between gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                ${statusBadge}
+                                ${targetBadge}
+                                ${proofBadge}
+                            </div>
+                            <p class="text-sm break-words ${done ? 'line-through text-slate-400' : 'text-slate-800 font-semibold'}">${escapeHtml(todo.title || '')}</p>
+                            ${doneByInfo}
+                        </div>
+                        ${actionBtn}
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function renderCashbon() {
+            if (!session) return;
+            const isAdmin = session.role === 'ADMIN';
+            const titleEl = $('cashbon-card-title');
+            const amtEl = $('cashbon-card-amount');
+            const subEl = $('cashbon-card-subtitle');
+
+            if (isAdmin) {
+                const map = new Map();
+                cashbonList.forEach(c => {
+                    const amt = Number(c.amount) || 0;
+                    map.set(c.empId, (map.get(c.empId) || 0) + (c.type === 'BAYAR' ? -amt : amt));
+                });
+                let total = 0;
+                map.forEach(v => { if (v > 0) total += v; });
+                if (titleEl) titleEl.textContent = 'Total Piutang Beredar';
+                if (amtEl) amtEl.textContent = formatRupiah(total);
+                if (subEl) subEl.textContent = 'Akumulasi sisa cashbon seluruh karyawan';
+            } else {
+                const bal = Math.max(0, getCashbonBalance(session.empId));
+                if (titleEl) titleEl.textContent = 'Sisa Cashbon / Piutang Anda';
+                if (amtEl) amtEl.textContent = formatRupiah(bal);
+                if (subEl) subEl.textContent = bal > 0 ? 'Akan dipotong otomatis di rekap gaji THP' : 'Tidak ada sisa cashbon';
+            }
+
+            const rows = isAdmin ? cashbonList : cashbonList.filter(c => c.empId === session.empId);
+            const listEl = $('cashbon-list');
+            const emptyEl = $('cashbon-empty');
+            if (!listEl || !emptyEl) return;
+
+            if (rows.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            listEl.innerHTML = rows.map(item => {
+                const isPay = item.type === 'BAYAR';
+                const delBtn = isAdmin
+                    ? `<button type="button" data-delete-cb="${escapeHtml(item.id)}" class="text-[10px] font-bold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg">Hapus</button>`
+                    : '';
+                return `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.empName || getEmpName(item.empId) || '-')}</p>
+                            <p class="text-[10px] text-slate-400">${escapeHtml(item.date || '')} • ${escapeHtml(item.note || (isPay ? 'Cicilan / Bayar' : 'Cashbon'))}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-xs font-mono font-bold ${isPay ? 'text-emerald-600' : 'text-rose-600'}">${isPay ? '-' : '+'}${formatRupiah(item.amount)}</span>
+                            ${delBtn}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function calcMonthlyRecapForEmp(empId, monthKey) {
+            const recs = attendanceList.filter(a => a.empId === empId && (a.date || '').startsWith(monthKey));
+            const daysPresent = recs.length;
+            const totalMeal = recs.reduce((s, r) => s + (Number(r.mealAllowance) || 0), 0);
+            const totalResi = recs.reduce((s, r) => s + (Number(r.resiCount) || 0), 0);
+            const totalBonus = totalResi * (Number(settings.defaultBonusPerResi) || 0);
+            const baseSalary = getEmpBaseSalary(empId);
+            const cashbon = Math.max(0, getCashbonBalance(empId));
+            const thp = baseSalary + totalMeal + totalBonus - cashbon;
+            return { daysPresent, totalMeal, totalResi, totalBonus, baseSalary, cashbon, thp };
+        }
+
+        function renderAdminGallery() {
+            const galleryEl = $('admin-photo-gallery');
+            const emptyEl = $('admin-photo-empty');
+            if (!galleryEl || !emptyEl) return;
+
+            const photos = [];
+            attendanceList.forEach(a => {
+                if (a.photoBase64) {
+                    photos.push({
+                        tag: 'Absen Masuk',
+                        title: a.empName || '-',
+                        meta: `${a.date || ''} ${a.clockIn || ''}`,
+                        src: a.photoBase64
+                    });
+                }
+            });
+            todosList.forEach(t => {
+                if (t.proofPhotoBase64) {
+                    photos.push({
+                        tag: 'Bukti To-Do',
+                        title: t.title || '-',
+                        meta: `${t.proofByName || t.assignedName || ''} • ${t.proofPhotoDate || ''}`,
+                        src: t.proofPhotoBase64
+                    });
+                }
+            });
+
+            if (photos.length === 0) {
+                galleryEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            galleryEl.innerHTML = photos.map((p, idx) => `
+                <button type="button" data-gallery-idx="${idx}" class="text-left rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 hover:border-indigo-300 transition">
+                    <img src="${p.src}" alt="${escapeHtml(p.tag)}" class="w-full h-28 object-cover">
+                    <div class="p-2">
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${escapeHtml(p.tag)}</span>
+                        <p class="text-xs font-bold text-slate-800 truncate mt-1">${escapeHtml(p.title)}</p>
+                        <p class="text-[10px] text-slate-500 truncate">${escapeHtml(p.meta)}</p>
+                    </div>
+                </button>
+            `).join('');
+
+            galleryEl.querySelectorAll('[data-gallery-idx]').forEach(btn => {
+                btn.onclick = () => {
+                    const p = photos[Number(btn.dataset.galleryIdx)];
+                    if (p) openPhotoModal(`${p.tag} — ${p.title}`, p.meta, p.src);
+                };
+            });
+        }
+
+        function renderManage() {
+            if (!session) return;
+            const isAdmin = session.role === 'ADMIN';
+
+            if (!isAdmin) {
+                const mk = $('emp-recap-month')?.value || getCurrentMonthKey();
+                const r = calcMonthlyRecapForEmp(session.empId, mk);
+                if ($('emp-profile-name')) $('emp-profile-name').textContent = session.empName;
+                if ($('emp-recap-thp')) $('emp-recap-thp').textContent = formatRupiah(r.thp);
+                if ($('emp-recap-days')) $('emp-recap-days').textContent = `${r.daysPresent} hari`;
+                if ($('emp-recap-base')) $('emp-recap-base').textContent = formatRupiah(r.baseSalary);
+                if ($('emp-recap-meal')) $('emp-recap-meal').textContent = formatRupiah(r.totalMeal);
+                if ($('emp-recap-bonus')) $('emp-recap-bonus').textContent = `${r.totalResi} resi (${formatRupiah(r.totalBonus)})`;
+                if ($('emp-recap-cashbon')) $('emp-recap-cashbon').textContent = `-${formatRupiah(r.cashbon)}`;
+                return;
+            }
+
+            renderAdminGallery();
+
+            const empListEl = $('admin-emp-list');
+            if (empListEl) {
+                if (employeesList.length === 0) {
+                    empListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada karyawan.</p>';
+                } else {
+                    empListEl.innerHTML = employeesList.map(emp => {
+                        const base = Number(emp.baseSalary) > 0 ? formatRupiah(emp.baseSalary) : 'Default';
+                        return `
+                            <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(emp.name)}</p>
+                                    <p class="text-[11px] text-slate-500 font-mono">PIN: <strong>${escapeHtml(emp.pin)}</strong> • Pokok: ${base}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" data-edit-emp="${escapeHtml(emp.id)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">Edit</button>
+                                    <button type="button" data-delete-emp="${escapeHtml(emp.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Hapus</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const mk = $('admin-recap-month')?.value || getCurrentMonthKey();
+            const recapListEl = $('admin-recap-list');
+            const recapEmptyEl = $('admin-recap-empty');
+            if (recapListEl && recapEmptyEl) {
+                if (employeesList.length === 0) {
+                    recapListEl.innerHTML = '';
+                    recapEmptyEl.classList.remove('hidden');
+                } else {
+                    recapEmptyEl.classList.add('hidden');
+                    recapListEl.innerHTML = employeesList.map(emp => {
+                        const r = calcMonthlyRecapForEmp(emp.id, mk);
+                        return `
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-900">${escapeHtml(emp.name)}</p>
+                                        <p class="text-[11px] text-slate-400">${r.daysPresent} hari • ${r.totalResi} resi</p>
+                                    </div>
+                                    <span class="text-sm font-extrabold font-mono text-emerald-700">${formatRupiah(r.thp)}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-600 pt-2 border-t border-slate-200/70">
+                                    <span>Pokok: ${formatRupiah(r.baseSalary)}</span>
+                                    <span class="text-right">Makan: ${formatRupiah(r.totalMeal)}</span>
+                                    <span>Bonus: ${formatRupiah(r.totalBonus)}</span>
+                                    <span class="text-right text-rose-600 font-semibold">Cashbon: -${formatRupiah(r.cashbon)}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        function syncSettingsInputs() {
+            if ($('set-base-salary')) $('set-base-salary').value = settings.defaultBaseSalary;
+            if ($('set-meal-rate')) $('set-meal-rate').value = settings.defaultMeal;
+            if ($('set-resi-rate')) $('set-resi-rate').value = settings.defaultBonusPerResi;
+        }
+
+        function renderAll() {
+            populateLoginDropdown();
+            populateEmployeeSelects();
+            renderHome();
+            renderTodos();
+            renderCashbon();
+            renderManage();
+        }
+
+        async function seedDemoEmployeesIfEmpty() {
+            if (!db) return;
+            try {
+                const snap = await getDocs(collection(db, 'employees'));
+                if (snap.empty) {
+                    await setDoc(doc(db, 'employees', 'emp_budi'), { name: 'Budi', pin: '1111', baseSalary: 0, roleLabel: 'Karyawan', createdAt: Date.now() });
+                    await setDoc(doc(db, 'employees', 'emp_siti'), { name: 'Siti', pin: '2222', baseSalary: 0, roleLabel: 'Karyawan', createdAt: Date.now() + 1 });
+                }
+                await cleanupExpiredPhotos().catch(() => {});
+            } catch (err) {
+                console.error('Seed error:', err);
+                setConnBadge('offline', 'Offline', formatFirestoreError(err));
+            }
+        }
+
+        async function initFirebase() {
+            setConnBadge('connecting', 'Menghubungkan...');
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+
+                await seedDemoEmployeesIfEmpty();
+
+                onSnapshot(doc(db, 'settings', 'default'), (snap) => {
+                    setConnBadge('online', 'Online');
+                    if (snap.exists()) {
+                        settings = { ...DEFAULT_SETTINGS, ...snap.data() };
+                        syncSettingsInputs();
+                        renderAll();
+                    }
+                }, (err) => {
+                    setConnBadge('offline', 'Offline', formatFirestoreError(err));
+                });
+
+                onSnapshot(collection(db, 'employees'), (snap) => {
+                    setConnBadge('online', 'Online');
+                    employeesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    employeesList.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                    renderAll();
+                }, (err) => {
+                    setConnBadge('offline', 'Offline', formatFirestoreError(err));
+                });
+
+                onSnapshot(collection(db, 'attendance'), (snap) => {
+                    attendanceList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    attendanceList.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+                    renderAll();
+                }, (err) => {
+                    setConnBadge('offline', 'Offline', formatFirestoreError(err));
+                });
+
+                onSnapshot(collection(db, 'todos'), (snap) => {
+                    todosList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    todosList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    renderTodos();
+                    renderAdminGallery();
+                });
+
+                onSnapshot(collection(db, 'cashbon'), (snap) => {
+                    cashbonList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    cashbonList.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+                    renderAll();
+                });
+            } catch (err) {
+                setConnBadge('offline', 'Offline', formatFirestoreError(err));
+                showToast(formatFirestoreError(err), 'error');
+            }
+        }
+
+        function bindEvents() {
+            $('btn-close-photo-view')?.addEventListener('click', () => $('photo-view-modal')?.classList.add('hidden'));
+            $('photo-view-modal')?.addEventListener('click', (e) => {
+                if (e.target.id === 'photo-view-modal') $('photo-view-modal').classList.add('hidden');
+            });
+
+            $('tab-login-emp')?.addEventListener('click', () => {
+                $('tab-login-emp').className = 'py-2.5 text-xs font-bold rounded-xl bg-white text-indigo-700 shadow-xs transition';
+                $('tab-login-admin').className = 'py-2.5 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                $('form-login-emp')?.classList.remove('hidden');
+                $('form-login-admin')?.classList.add('hidden');
+            });
+
+            $('tab-login-admin')?.addEventListener('click', () => {
+                $('tab-login-admin').className = 'py-2.5 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-xs transition';
+                $('tab-login-emp').className = 'py-2.5 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                $('form-login-admin')?.classList.remove('hidden');
+                $('form-login-emp')?.classList.add('hidden');
+            });
+
+            $('form-login-emp')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const empId = $('login-emp-select')?.value;
+                const pin = ($('login-emp-pin')?.value || '').trim();
+                const errEl = $('login-emp-error');
+                const emp = employeesList.find(x => x.id === empId);
+                if (!emp) { if (errEl) { errEl.textContent = 'Pilih nama karyawan terlebih dahulu.'; errEl.classList.remove('hidden'); } return; }
+                if (String(emp.pin) !== pin) { if (errEl) { errEl.textContent = 'PIN salah. Silakan cek kembali.'; errEl.classList.remove('hidden'); } return; }
+                errEl?.classList.add('hidden');
+                if ($('login-emp-pin')) $('login-emp-pin').value = '';
+                saveSession({ role: 'EMPLOYEE', empId: emp.id, empName: emp.name });
+                switchTab('home');
+                updateScreenVisibility();
+                showToast(`Selamat datang, ${emp.name}!`);
+            });
+
+            $('form-login-admin')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const pin = ($('login-admin-pin')?.value || '').trim();
+                const errEl = $('login-admin-error');
+                if (pin !== String(settings.adminPin || '1234')) {
+                    if (errEl) { errEl.textContent = 'PIN Admin salah.'; errEl.classList.remove('hidden'); }
+                    return;
+                }
+                errEl?.classList.add('hidden');
+                if ($('login-admin-pin')) $('login-admin-pin').value = '';
+                saveSession({ role: 'ADMIN', empId: 'ADMIN', empName: 'Admin' });
+                switchTab('home');
+                updateScreenVisibility();
+                showToast('Masuk sebagai Admin.');
+            });
+
+            $('btn-logout')?.addEventListener('click', () => {
+                saveSession(null);
+                updateScreenVisibility();
+                showToast('Anda telah keluar.');
+            });
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+            });
+
+            $('att-photo-input')?.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const res = await compressImage(file);
+                    pendingAttPhoto = res.dataUrl;
+                    if ($('att-photo-meta')) $('att-photo-meta').textContent = `Kompresi: ${res.origKB} KB -> ~${res.compKB} KB`;
+                    const prev = $('att-photo-preview');
+                    if (prev) { prev.src = pendingAttPhoto; prev.classList.remove('hidden'); }
+                } catch {
+                    showToast('Gagal memproses foto absen.', 'error');
+                }
+            });
+
+            $('btn-clock-in')?.addEventListener('click', async () => {
+                if (!session || session.role !== 'EMPLOYEE' || !db) return;
+                if (!pendingAttPhoto) {
+                    showToast('Wajib ambil/pilih foto absen masuk terlebih dahulu.', 'warning');
+                    return;
+                }
+                const todayKey = getTodayKey();
+                const timeNow = getCurrentTime(false);
+                const status = isLateCheckIn(timeNow) ? 'Terlambat' : 'Tepat Waktu';
+                const id = `${todayKey}_${session.empId}`;
+                const payload = {
+                    empId: session.empId,
+                    empName: session.empName,
+                    date: todayKey,
+                    clockIn: timeNow,
+                    clockOut: '',
+                    status,
+                    mealAllowance: Number(settings.defaultMeal) || 15000,
+                    resiCount: 0,
+                    bonusAmount: 0,
+                    photoBase64: pendingAttPhoto,
+                    photoDate: todayKey,
+                    createdAt: Date.now()
+                };
+                try {
+                    await setDoc(doc(db, 'attendance', id), payload);
+                    pendingAttPhoto = null;
+                    if ($('att-photo-input')) $('att-photo-input').value = '';
+                    if ($('att-photo-meta')) $('att-photo-meta').textContent = '';
+                    $('att-photo-preview')?.classList.add('hidden');
+                    showToast(`Absen masuk + foto tersimpan (${status})`);
+                } catch (err) {
+                    showToast(formatFirestoreError(err), 'error');
+                }
+            });
+
+            $('btn-clock-out')?.addEventListener('click', async () => {
+                if (!session || session.role !== 'EMPLOYEE' || !db) return;
+                const todayKey = getTodayKey();
+                const rec = attendanceList.find(a => a.date === todayKey && a.empId === session.empId);
+                if (!rec) return;
+                const timeNow = getCurrentTime(false);
+                try {
+                    await updateDoc(doc(db, 'attendance', rec.id), { clockOut: timeNow });
+                    showToast(`Absen pulang ${timeNow} WIB.`);
+                } catch (err) {
+                    showToast(formatFirestoreError(err), 'error');
+                }
+            });
+
+            $('btn-save-resi')?.addEventListener('click', async () => {
+                if (!session || session.role !== 'EMPLOYEE' || !db) return;
+                const todayKey = getTodayKey();
+                const rec = attendanceList.find(a => a.date === todayKey && a.empId === session.empId);
+                if (!rec) { showToast('Silakan Absen Masuk terlebih dahulu.', 'warning'); return; }
+                const val = Math.max(0, parseInt($('home-resi-input')?.value, 10) || 0);
+                const bonusAmount = val * (Number(settings.defaultBonusPerResi) || 0);
+                try {
+                    await updateDoc(doc(db, 'attendance', rec.id), { resiCount: val, bonusAmount });
+                    showToast(`Jumlah resi disimpan: ${val} resi`);
+                } catch (err) {
+                    showToast(formatFirestoreError(err), 'error');
+                }
+            });
+
+            // Modal Bukti To-Do
+            $('btn-cancel-proof')?.addEventListener('click', () => {
+                pendingTodoId = null;
+                pendingTodoPhoto = null;
+                $('todo-proof-modal')?.classList.add('hidden');
+            });
+
+            $('proof-photo-input')?.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const res = await compressImage(file);
+                    pendingTodoPhoto = res.dataUrl;
+                    if ($('proof-photo-meta')) $('proof-photo-meta').textContent = `Kompresi: ${res.origKB} KB -> ~${res.compKB} KB`;
+                    const prev = $('proof-photo-preview');
+                    if (prev) { prev.src = pendingTodoPhoto; prev.classList.remove('hidden'); }
+                } catch {
+                    showToast('Gagal memproses foto bukti.', 'error');
+                }
+            });
+
+            $('btn-submit-proof')?.addEventListener('click', async () => {
+                if (!session || session.role !== 'EMPLOYEE' || !db || !pendingTodoId) return;
+                if (!pendingTodoPhoto) {
+                    showToast('Wajib sertakan foto bukti selesai To-Do.', 'warning');
+                    return;
+                }
+                const todo = todosList.find(t => t.id === pendingTodoId);
+                if (!todo) return;
+                const todayKey = getTodayKey();
+                try {
+                    if (todo.assignedTo === 'ALL') {
+                        const prev = Array.isArray(todo.doneBy) ? [...todo.doneBy] : [];
+                        if (!prev.includes(session.empId)) prev.push(session.empId);
+                        await updateDoc(doc(db, 'todos', todo.id), {
+                            doneBy: prev,
+                            proofPhotoBase64: pendingTodoPhoto,
+                            proofPhotoDate: todayKey,
+                            proofByName: session.empName
+                        });
+                    } else {
+                        await updateDoc(doc(db, 'todos', todo.id), {
+                            isDone: true,
+                            proofPhotoBase64: pendingTodoPhoto,
+                            proofPhotoDate: todayKey,
+                            proofByName: session.empName
+                        });
+                    }
+                    pendingTodoId = null;
+                    pendingTodoPhoto = null;
+                    $('todo-proof-modal')?.classList.add('hidden');
+                    showToast('To-Do selesai + foto bukti tersimpan.');
+                } catch (err) {
+                    showToast(formatFirestoreError(err), 'error');
+                }
+            });
+
+            $('btn-cleanup-photos')?.addEventListener('click', async () => {
+                try {
+                    const count = await cleanupExpiredPhotos();
+                    showToast(count ? `${count} foto lama dihapus.` : 'Tidak ada foto lama untuk dihapus.');
+                } catch (err) {
+                    showToast(formatFirestoreError(err), 'error');
+                }
+            });
+
+            $('home-history-month')?.addEventListener('change', renderHome);
+            $('emp-recap-month')?.addEventListener('change', renderManage);
+            $('admin-recap-month')?.addEventListener('change', renderManage);
+
+            document.querySelectorAll('.todo-status-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    todoStatusFilter = btn.dataset.todoStatus || 'all';
+                    document.querySelectorAll('.todo-status-btn').forEach(b => {
+                        b.className = 'todo-status-btn py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-900 transition';
+                    });
+                    btn.className = 'todo-status-btn py-2 text-xs font-bold rounded-xl bg-white text-slate-900 shadow-xs transition';
+                    renderTodos();
+                });
+            });
+
+            $('todo-filter-emp')?.addEventListener('change', (e) => { todoEmpFilter = e.target.value; renderTodos(); });
+
+            $('todo-add-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!session || session.role !== 'ADMIN' || !db) return;
+                const title = ($('todo-title-input')?.value || '').trim();
+                const assignedTo = $('todo-assign-select')?.value || 'ALL';
+                if (!title) return;
+                const id = Date.now().toString();
+                const payload = { title, date: getTodayKey(), assignedTo, assignedName: assignedTo === 'ALL' ? 'Semua Karyawan' : getEmpName(assignedTo), doneBy: [], isDone: false, createdAt: Date.now() };
+                if ($('todo-title-input')) $('todo-title-input').value = '';
+                try { await setDoc(doc(db, 'todos', id), payload); showToast('Tugas berhasil ditambahkan.'); }
+                catch (err) { showToast(formatFirestoreError(err), 'error'); }
+            });
+
+            $('cashbon-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!session || session.role !== 'ADMIN' || !db) return;
+                const empId = $('cb-emp-select')?.value;
+                const type = $('cb-type')?.value || 'CASHBON';
+                const amount = Math.max(0, Number($('cb-amount')?.value) || 0);
+                const date = $('cb-date')?.value || getTodayKey();
+                const note = ($('cb-note')?.value || '').trim();
+                if (!empId || amount <= 0) return;
+                const id = Date.now().toString();
+                try {
+                    await setDoc(doc(db, 'cashbon', id), { empId, empName: getEmpName(empId), type, amount, date, note, createdAt: Date.now() });
+                    if ($('cb-amount')) $('cb-amount').value = '';
+                    if ($('cb-note')) $('cb-note').value = '';
+                    showToast('Transaksi cashbon disimpan.');
+                } catch (err) { showToast(formatFirestoreError(err), 'error'); }
+            });
+
+            $('add-emp-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!session || session.role !== 'ADMIN' || !db) return;
+                const name = ($('new-emp-name')?.value || '').trim();
+                const pin = ($('new-emp-pin')?.value || '').trim();
+                const baseSalary = Math.max(0, Number($('new-emp-salary')?.value) || 0);
+                if (!name || !pin) return;
+                try {
+                    await setDoc(doc(db, 'employees', `emp_${Date.now()}`), { name, pin, baseSalary, roleLabel: 'Karyawan', createdAt: Date.now() });
+                    $('add-emp-form').reset();
+                    showToast(`Karyawan ${name} ditambahkan.`);
+                } catch (err) { showToast(formatFirestoreError(err), 'error'); }
+            });
+
+            const closeEditEmp = () => $('edit-emp-modal')?.classList.add('hidden');
+            $('btn-close-edit-emp')?.addEventListener('click', closeEditEmp);
+            $('btn-cancel-edit-emp')?.addEventListener('click', closeEditEmp);
+
+            $('edit-emp-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!db) return;
+                const id = $('edit-emp-id')?.value;
+                const name = ($('edit-emp-name')?.value || '').trim();
+                const pin = ($('edit-emp-pin')?.value || '').trim();
+                const baseSalary = Math.max(0, Number($('edit-emp-salary')?.value) || 0);
+                try {
+                    await updateDoc(doc(db, 'employees', id), { name, pin, baseSalary });
+                    closeEditEmp();
+                    showToast('Data karyawan diperbarui.');
+                } catch (err) { showToast(formatFirestoreError(err), 'error'); }
+            });
+
+            $('settings-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!session || session.role !== 'ADMIN' || !db) return;
+                const updated = {
+                    ...settings,
+                    defaultBaseSalary: Math.max(0, Number($('set-base-salary')?.value) || 0),
+                    defaultMeal: Math.max(0, Number($('set-meal-rate')?.value) || 0),
+                    defaultBonusPerResi: Math.max(0, Number($('set-resi-rate')?.value) || 0),
+                    adminPin: ($('set-admin-pin')?.value || '').trim() || settings.adminPin || '1234'
+                };
+                try {
+                    await setDoc(doc(db, 'settings', 'default'), updated);
+                    settings = updated;
+                    if ($('set-admin-pin')) $('set-admin-pin').value = '';
+                    renderAll();
+                    showToast('Pengaturan berhasil disimpan.');
+                } catch (err) { showToast(formatFirestoreError(err), 'error'); }
+            });
+
+            document.addEventListener('click', async (e) => {
+                const viewPhotoBtn = e.target.closest('[data-view-photo]');
+                if (viewPhotoBtn) {
+                    const [kind, id] = (viewPhotoBtn.getAttribute('data-view-photo') || '').split(':');
+                    if (kind === 'att') {
+                        const a = attendanceList.find(x => x.id === id);
+                        if (a?.photoBase64) openPhotoModal(`Absen Masuk — ${a.empName}`, `${a.date} ${a.clockIn || ''}`, a.photoBase64);
+                    } else if (kind === 'todo') {
+                        const t = todosList.find(x => x.id === id);
+                        if (t?.proofPhotoBase64) openPhotoModal(`Bukti To-Do — ${t.title}`, `${t.proofByName || ''} • ${t.proofPhotoDate || ''}`, t.proofPhotoBase64);
+                    }
+                    return;
+                }
+
+                const toggleTodoBtn = e.target.closest('[data-toggle-todo]');
+                if (toggleTodoBtn && session && session.role === 'EMPLOYEE' && db) {
+                    const id = toggleTodoBtn.getAttribute('data-toggle-todo');
+                    const todo = todosList.find(t => t.id === id);
+                    if (!todo) return;
+                    const done = isTodoDoneForUser(todo, session.empId);
+                    if (done) {
+                        try {
+                            if (todo.assignedTo === 'ALL') {
+                                const prev = (todo.doneBy || []).filter(x => x !== session.empId);
+                                await updateDoc(doc(db, 'todos', id), { doneBy: prev });
+                            } else {
+                                await updateDoc(doc(db, 'todos', id), { isDone: false });
+                            }
+                        } catch (err) { showToast(formatFirestoreError(err), 'error'); }
+                    } else {
+                        pendingTodoId = id;
+                        pendingTodoPhoto = null;
+                        if ($('proof-todo-title')) $('proof-todo-title').textContent = todo.title || '-';
+                        if ($('proof-photo-input')) $('proof-photo-input').value = '';
+                        if ($('proof-photo-meta')) $('proof-photo-meta').textContent = '';
+                        $('proof-photo-preview')?.classList.add('hidden');
+                        $('todo-proof-modal')?.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                const delTodo = e.target.closest('[data-delete-todo]');
+                if (delTodo && session?.role === 'ADMIN' && db) {
+                    try { await deleteDoc(doc(db, 'todos', delTodo.getAttribute('data-delete-todo'))); showToast('Tugas dihapus.'); }
+                    catch (err) { showToast(formatFirestoreError(err), 'error'); }
+                    return;
+                }
+
+                const delAtt = e.target.closest('[data-delete-att]');
+                if (delAtt && session?.role === 'ADMIN' && db) {
+                    try { await deleteDoc(doc(db, 'attendance', delAtt.getAttribute('data-delete-att'))); showToast('Absen dihapus.'); }
+                    catch (err) { showToast(formatFirestoreError(err), 'error'); }
+                    return;
+                }
+
+                const delCb = e.target.closest('[data-delete-cb]');
+                if (delCb && session?.role === 'ADMIN' && db) {
+                    try { await deleteDoc(doc(db, 'cashbon', delCb.getAttribute('data-delete-cb'))); showToast('Cashbon dihapus.'); }
+                    catch (err) { showToast(formatFirestoreError(err), 'error'); }
+                    return;
+                }
+
+                const editEmp = e.target.closest('[data-edit-emp]');
+                if (editEmp && session?.role === 'ADMIN') {
+                    const emp = employeesList.find(x => x.id === editEmp.getAttribute('data-edit-emp'));
+                    if (!emp) return;
+                    if ($('edit-emp-id')) $('edit-emp-id').value = emp.id;
+                    if ($('edit-emp-name')) $('edit-emp-name').value = emp.name;
+                    if ($('edit-emp-pin')) $('edit-emp-pin').value = emp.pin;
+                    if ($('edit-emp-salary')) $('edit-emp-salary').value = Number(emp.baseSalary) > 0 ? emp.baseSalary : '';
+                    $('edit-emp-modal')?.classList.remove('hidden');
+                    return;
+                }
+
+                const delEmp = e.target.closest('[data-delete-emp]');
+                if (delEmp && session?.role === 'ADMIN' && db) {
+                    try { await deleteDoc(doc(db, 'employees', delEmp.getAttribute('data-delete-emp'))); showToast('Karyawan dihapus.'); }
+                    catch (err) { showToast(formatFirestoreError(err), 'error'); }
+                }
+            });
+
+            document.addEventListener('change', async (e) => {
+                const inp = e.target.closest('[data-edit-resi]');
+                if (!inp || session?.role !== 'ADMIN' || !db) return;
+                const id = inp.getAttribute('data-edit-resi');
+                const val = Math.max(0, parseInt(inp.value, 10) || 0);
+                inp.value = val;
+                const bonusAmount = val * (Number(settings.defaultBonusPerResi) || 0);
+                try { await updateDoc(doc(db, 'attendance', id), { resiCount: val, bonusAmount }); showToast(`Resi diubah menjadi ${val}.`); }
+                catch (err) { showToast(formatFirestoreError(err), 'error'); }
+            });
+
+            $('btn-export-csv')?.addEventListener('click', () => {
+                const mk = $('admin-recap-month')?.value || getCurrentMonthKey();
+                let csv = `LAPORAN CAYOUS GROUP (${mk})\n\nREKAP GAJI BERSIH (THP)\nNama,Hari Hadir,Total Resi,Gaji Pokok,Uang Makan,Bonus Resi,Potongan Cashbon,THP\n`;
+                employeesList.forEach(emp => {
+                    const r = calcMonthlyRecapForEmp(emp.id, mk);
+                    csv += `"${emp.name.replace(/"/g, '""')}",${r.daysPresent},${r.totalResi},${r.baseSalary},${r.totalMeal},${r.totalBonus},${r.cashbon},${r.thp}\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cayous-group-${mk}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('CSV berhasil diunduh.');
+            });
+        }
+
+        function boot() {
+            const cm = getCurrentMonthKey();
+            if ($('home-history-month')) $('home-history-month').value = cm;
+            if ($('emp-recap-month')) $('emp-recap-month').value = cm;
+            if ($('admin-recap-month')) $('admin-recap-month').value = cm;
+            if ($('cb-date')) $('cb-date').value = getTodayKey();
+
+            session = loadSession();
+            syncSettingsInputs();
+            updateClock();
+            setInterval(updateClock, 1000);
+            bindEvents();
+            updateScreenVisibility();
+            initFirebase();
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+        else boot();
+    </script>
 </body>
 </html>
